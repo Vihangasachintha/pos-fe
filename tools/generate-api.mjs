@@ -1,0 +1,15 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const generator = fileURLToPath(new URL('../node_modules/openapi-typescript/bin/cli.js', import.meta.url));
+const contracts = [
+  ['../be/contracts/p11.openapi.json', 'src/app/api.generated.ts'],
+  ['../be/contracts/identity.openapi.json', 'src/app/identity.generated.ts'],
+];
+for (const [source, destination] of contracts) {
+  const result = spawnSync(process.execPath, [generator, source, '-o', destination, ...process.argv.slice(2)], {
+    stdio: 'inherit',
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}

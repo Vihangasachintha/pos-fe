@@ -1,0 +1,60 @@
+import { DOCUMENT } from '@angular/common';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import messages from './messages.json';
+import type { components } from './identity.generated';
+
+export type Language = components['schemas']['Profile']['preferred_language'];
+type Theme = 'graphite' | 'pearl' | 'system';
+
+export const languages: readonly { value: Language; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'si', label: 'සිංහල' },
+  { value: 'ta', label: 'தமிழ்' },
+];
+
+function stored(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function persist(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* Storage can be disabled. */ }
+}
+
+function isLanguage(value: string | null): value is Language {
+  return value === 'en' || value === 'si' || value === 'ta';
+}
+
+function isTheme(value: string | null): value is Theme {
+  return value === 'graphite' || value === 'pearl' || value === 'system';
+}
+
+@Injectable({ providedIn: 'root' })
+export class Preferences {
+  private readonly document = inject(DOCUMENT);
+  private readonly selectedLanguage = signal<Language>('en');
+  private readonly selectedTheme = signal<Theme>('system');
+  readonly language = this.selectedLanguage.asReadonly();
+  readonly theme = this.selectedTheme.asReadonly();
+  readonly labels = computed(() => messages[this.language()]);
+
+  constructor() {
+    const language = stored('superpos.language');
+    const theme = stored('superpos.theme');
+    this.setLanguage(isLanguage(language) ? language : 'en');
+    this.setTheme(isTheme(theme) ? theme : 'system');
+  }
+
+  setLanguage(value: string): void {
+    if (!isLanguage(value)) return;
+    this.selectedLanguage.set(value);
+    this.document.documentElement.lang = value;
+    persist('superpos.language', value);
+  }
+
+  setTheme(value: string): void {
+    if (!isTheme(value)) return;
+    this.selectedTheme.set(value);
+    this.document.documentElement.dataset['theme'] = value;
+    persist('superpos.theme', value);
+  }
+}

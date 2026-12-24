@@ -1,0 +1,140 @@
+import { DOCUMENT } from '@angular/common';
+import { afterRenderEffect, Component, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { IdentityFeedback } from './identity-feedback';
+import { languages, Preferences } from './preferences';
+import { identityError, IdentityError, Session } from './session';
+
+@Component({
+  selector: 'superpos-root',
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, IdentityFeedback],
+  host: {
+    '(window:pagehide)': 'hideBeforeCache()',
+    '(window:pageshow)': 'restoreFromCache($event)',
+    '(document:visibilitychange)': 'verifyOnReturn()',
+  },
+  template: `
+    <a class="skip" href="#main-content">{{ labels().skip }}</a>
+    <div class="frame" [class.authenticated]="!!session.profile()">
+      @if (session.profile()) {
+        <aside class="sidebar">
+          <div class="brand-plaque"><span class="brand-mark" aria-hidden="true">H</span>{{ labels().brand }}</div>
+          <nav [attr.aria-label]="labels().navigation">
+            <a class="nav-key" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">
+              {{ labels().account }}
+            </a>
+          </nav>
+          <div class="sidebar-footer">
+            <button class="nav-key" type="button" aria-haspopup="dialog" (click)="confirmSignOut(signOutDialog)">
+              {{ labels().signOut }}
+            </button>
+          </div>
+        </aside>
+        <dialog #signOutDialog class="panel sign-out-dialog" aria-labelledby="sign-out-title"
+          aria-describedby="sign-out-hint" [attr.aria-busy]="signingOut()"
+          (cancel)="handleSignOutCancel($event)">
+          <h2 id="sign-out-title">{{ labels().signOutTitle }}</h2>
+          <p id="sign-out-hint">{{ labels().signOutHint }}</p>
+          <superpos-identity-feedback [error]="signOutError()"/>
+          <div class="actions">
+            <button class="secondary" type="button" autofocus (click)="signOutDialog.close()" [disabled]="signingOut()">
+              {{ labels().cancel }}
+            </button>
+            <button class="primary" type="button" (click)="signOut(signOutDialog)" [disabled]="signingOut()">
+              {{ signingOut() ? labels().working : labels().signOut }}
+            </button>
+          </div>
+        </dialog>
+      }
+      <div class="workspace">
+        <header class="top-bar panel">
+          @if (session.profile()) {
+            <h1>{{ labels().account }}</h1>
+          } @else {
+            <div class="brand"><span class="brand-mark" aria-hidden="true">H</span>{{ labels().brand }}</div>
+          }
+          <div class="tools">
+            <label>
+              <span>{{ labels().displayLanguage }}</span>
+              <select #languageSelect (change)="prefs.setLanguage(languageSelect.value)">
+                @for (language of languages; track language.value) {
+                  <option [value]="language.value" [lang]="language.value" [selected]="prefs.language() === language.value">{{ language.label }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span>{{ labels().theme }}</span>
+              <select #themeSelect [value]="prefs.theme()" (change)="prefs.setTheme(themeSelect.value)">
+                <option value="system">{{ labels().system }}</option>
+                <option value="graphite">{{ labels().graphite }}</option>
+                <option value="pearl">{{ labels().pearl }}</option>
+              </select>
+            </label>
+          </div>
+        </header>
+        <main id="main-content" tabindex="-1">
+          @if (!routeReady()) { <p role="status">{{ labels().checking }}</p> }
+          <router-outlet (activate)="routeReady.set(true)"/>
+        </main>
+      </div>
+    </div>
+  `,
+})
+export class App {
+  protected readonly prefs = inject(Preferences);
+  protected readonly session = inject(Session);
+  protected readonly labels = this.prefs.labels;
+  protected readonly languages = languages;
+  protected readonly signingOut = signal(false);
+  protected readonly signOutError = signal<IdentityError | null>(null);
+  protected readonly routeReady = signal(false);
+  private readonly document = inject(DOCUMENT);
+  private readonly canRevealCachedPage = signal(true);
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.canRevealCachedPage()) {
+        delete this.document.documentElement.dataset['identitySuspended'];
+      }
+    });
+  }
+
+  protected confirmSignOut(dialog: HTMLDialogElement): void {
+    this.signOutError.set(null);
+    dialog.showModal();
+  }
+
+  protected handleSignOutCancel(event: Event): void {
+    if (this.signingOut()) event.preventDefault();
+  }
+
+  protected async signOut(dialog: HTMLDialogElement): Promise<void> {
+    if (this.signingOut()) return;
+    this.signOutError.set(null);
+    this.signingOut.set(true);
+    try {
+      await this.session.signOut();
+      dialog.close();
+    } catch (error: unknown) {
+      this.signOutError.set(identityError(error));
+    } finally {
+      this.signingOut.set(false);
+    }
+  }
+
+  protected hideBeforeCache(): void {
+    if (this.session.profile()) {
+      this.document.documentElement.dataset['identitySuspended'] = 'true';
+      this.canRevealCachedPage.set(false);
+    }
+  }
+
+  protected async restoreFromCache(event: PageTransitionEvent): Promise<void> {
+    if (event.persisted) await this.session.verifyVisible();
+    this.canRevealCachedPage.set(true);
+  }
+
+  protected verifyOnReturn(): void {
+    if (this.document.visibilityState === 'visible') void this.session.verifyVisible();
+  }
+}

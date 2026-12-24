@@ -1,14 +1,19 @@
 import { defineConfig } from '@playwright/test';
 
+const port = process.env['SUPERPOS_BROWSER_PORT'] || '4200';
+if (!/^\d{1,5}$/.test(port)) throw new Error('SUPERPOS_BROWSER_PORT must be a port number');
+const baseURL = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
   testDir: './test/browser',
   use: {
-    baseURL: 'http://127.0.0.1:4200',
+    baseURL,
     launchOptions: { executablePath: process.env['SUPERPOS_CHROMIUM_PATH'] },
   },
   webServer: {
-    command: 'npm start',
-    url: 'http://127.0.0.1:4200',
+    command: `npm start -- --port ${port}`,
+    url: baseURL,
+    timeout: 120_000,
     reuseExistingServer: !process.env['CI'],
   },
 });

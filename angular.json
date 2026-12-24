@@ -13,6 +13,8 @@
           "options": {
             "browser": "src/main.ts",
             "index": "src/index.html",
+            "assets": [{ "glob": "**/*", "input": "public" }],
+            "styles": ["src/styles.css"],
             "outputPath": "dist/superpos",
             "tsConfig": "tsconfig.app.json"
           }
@@ -22,7 +24,7 @@
           "options": {
             "buildTarget": "superpos:build",
             "host": "127.0.0.1",
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.cjs"
           }
         }
       }

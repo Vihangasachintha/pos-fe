@@ -47,7 +47,8 @@ Use only V32. If supplied, inspect `references/dashboard.png`, `navigation.png`,
 
 ### Shell and geometry
 
-- At 1440 × 800 start with 56 px horizontal and 14–16 px vertical insets, a 240 px sticky walnut sidebar with 16 px padding, 20 px workspace gap and an 80 px raised header. Align the header and panels on a 12-column grid with 16–20 px gutters. Center wide layouts up to about 1760 px.
+- Place future signed-in pages in the shared Angular shell. Let the shell span the available viewport width, with 16 px side padding on desktop and 12 px below 768 px. Use the Account page as the reference for the outer spacing.
+- At 1440 × 800 start with 14–16 px vertical insets, a 240 px sticky walnut sidebar with 16 px padding, a 20 px workspace gap and an 80 px raised header. Align the header and panels on a 12-column grid with 16–20 px gutters.
 - Use a subtle wood grain confined to the frame, base `#482D20` with bands near `#68432D` and `#352219`. Use an inset group background, raised brand plaque and 44–48 px navigation keys. Mark the current link with an orange stripe, weight and surface change. Expand nested links in one recessed panel. Allow sidebar scrolling on short displays. Keep bottom utilities reachable.
 - Arrange available title, recessed search and tools without duplicated headings or fake shortcuts. Prefer four equal summary cards around 168–184 px high, an 8/4 main row around 350–380 px and 6/6 lower panels where real content fits. Let text expand the row.
 - Use shared semantic tokens for both themes, overlays, autofill, charts and focus indicators. Keep the same geometry and walnut frame. Apply the saved or system theme before first paint. Preview unexposed themes separately.
@@ -70,7 +71,7 @@ Use only V32. If supplied, inspect `references/dashboard.png`, `navigation.png`,
 
 ### Responsive and accessible behavior
 
-- Reduce outer margins first at 1366 × 768. Below 1280 px use a compact labeled rail and two summary columns. Below 1024 px stack charts and forms. Below 768 px use a drawer and wrapping tools. Below 480 px favor one column with 12–16 px insets. Reflow earlier for long content. Never scale the entire UI or hide overflow to mask clipping.
+- Below 1280 px use a compact labeled rail and two summary columns. Below 1024 px stack charts and forms. Below 768 px use a drawer and wrapping tools. Below 480 px favor one column. Reflow earlier for long content. Never scale the entire UI or hide overflow to mask clipping.
 - Target WCAG 2.2 AA. Use native elements, landmarks, a skip link, visible labels, linked errors, accessible icon names, current-route and expanded states. Check text contrast of 4.5:1, large text and meaningful controls 3:1. Provide visible unobscured focus. Aim for 44 × 44 px touch targets and 32 × 32 px compact icons, respecting the 24 px minimum unless an applicable exception is documented.
 - Support keyboard activation, Escape where appropriate, modal focus containment, inert background and restored focus. Announce important asynchronous results once. Keep critical errors visible and avoid color-only meaning.
 

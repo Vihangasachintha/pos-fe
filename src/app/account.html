@@ -1,0 +1,93 @@
+@if (session.profile(); as profile) {
+  <div class="account-grid">
+    <section class="panel account-form" id="profile" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">{{ labels().profile }}</h2>
+      <form [formGroup]="detailsForm" (ngSubmit)="save()" novalidate>
+        <label for="profile-full_name">{{ labels().fullName }}</label>
+        <input id="profile-full_name" formControlName="full_name" autocomplete="name" maxlength="120" required
+          [attr.aria-invalid]="profileError()?.field === 'full_name' || detailsForm.controls.full_name.touched && detailsForm.controls.full_name.invalid"
+          aria-describedby="profile-feedback">
+        <div class="field-pair">
+          <div>
+            <label for="profile-email_address">{{ labels().email }}</label>
+            <input id="profile-email_address" formControlName="email_address" type="email" autocomplete="email" maxlength="254"
+              [attr.aria-invalid]="profileError()?.field === 'email_address' || detailsForm.controls.email_address.touched && detailsForm.controls.email_address.invalid"
+              aria-describedby="profile-feedback">
+          </div>
+          <div>
+            <label for="profile-phone_number">{{ labels().phone }}</label>
+            <input id="profile-phone_number" formControlName="phone_number" type="tel" autocomplete="tel" maxlength="32"
+              [attr.aria-invalid]="profileError()?.field === 'phone_number'" aria-describedby="profile-feedback">
+          </div>
+        </div>
+        <label for="profile-preferred_language">{{ labels().preferredLanguage }}</label>
+        <select id="profile-preferred_language" formControlName="preferred_language" aria-describedby="profile-feedback">
+          @for (language of languages; track language.value) {
+            <option [value]="language.value" [lang]="language.value">{{ language.label }}</option>
+          }
+        </select>
+        @if (contactChanged()) {
+          <label for="profile-current_password">{{ labels().currentPassword }}</label>
+          <input id="profile-current_password" formControlName="current_password" type="password" autocomplete="current-password"
+            maxlength="256" required aria-describedby="contact-hint profile-feedback"
+            [attr.aria-invalid]="profileError()?.code === 'reauthentication_required'">
+          <p class="hint" id="contact-hint">{{ labels().contactRule }}</p>
+        }
+        <div id="profile-feedback">
+          @if (profileNotice(); as notice) {
+            <p class="feedback" [class.error]="notice === 'required'" role="status">{{ labels()[notice] }}</p>
+          }
+          <superpos-identity-feedback [error]="profileError()"/>
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit" [disabled]="!detailsChanged() || !!busy()">
+            {{ busy() === 'details' ? labels().working : labels().save }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel account-meta" aria-label="{{ labels().account }}">
+      <dl>
+        <div><dt>{{ labels().username }}</dt><dd><bdi>{{ profile.username }}</bdi></dd></div>
+        <div><dt>{{ labels().accountStatus }}</dt><dd class="positive">{{ labels()[profile.account_status] }}</dd></div>
+        <div><dt>{{ labels().lastLogin }}</dt><dd><time [attr.datetime]="profile.last_login_at">{{ formatLogin(profile.last_login_at) }}</time></dd></div>
+        <div><dt>{{ labels().adminId }}</dt><dd><bdi>{{ profile.admin_id }}</bdi></dd></div>
+      </dl>
+    </aside>
+
+    <section class="panel account-form" id="security" aria-labelledby="security-heading">
+      <h2 id="security-heading">{{ labels().security }}</h2>
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+        <label for="password-current_password">{{ labels().currentPassword }}</label>
+        <input id="password-current_password" formControlName="current_password" type="password" autocomplete="current-password"
+          maxlength="256" required [attr.aria-invalid]="passwordError()?.code === 'reauthentication_required'"
+          aria-describedby="password-feedback">
+        <div class="field-pair">
+          <div>
+            <label for="password-new_password">{{ labels().newPassword }}</label>
+            <input id="password-new_password" formControlName="new_password" type="password" autocomplete="new-password"
+              maxlength="256" required aria-describedby="password-hint password-feedback">
+          </div>
+          <div>
+            <label for="password-confirmation">{{ labels().confirmPassword }}</label>
+            <input id="password-confirmation" formControlName="confirmation" type="password" autocomplete="new-password"
+              maxlength="256" required aria-describedby="password-feedback">
+          </div>
+        </div>
+        <p id="password-hint" class="hint">{{ labels().passwordRule }}</p>
+        <div id="password-feedback">
+          @if (passwordNotice(); as notice) {
+            <p class="feedback" [class.error]="notice !== 'passwordChanged'" role="status">{{ labels()[notice] }}</p>
+          }
+          <superpos-identity-feedback [error]="passwordError()"/>
+        </div>
+        <div class="actions">
+          <button class="secondary" type="submit" [disabled]="!!busy()">
+            {{ busy() === 'password' ? labels().working : labels().changePassword }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
