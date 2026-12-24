@@ -29,6 +29,10 @@ import { identityError, IdentityError, Session } from './session';
             <a class="nav-key" routerLink="/suppliers" routerLinkActive="active" ariaCurrentWhenActive="page">
               {{ labels().suppliers }}
             </a>
+            <a class="nav-key" routerLink="/products" routerLinkActive="active"
+              [attr.aria-current]="pageTitle() === 'products' ? 'page' : null">
+              {{ labels().products }}
+            </a>
             <a class="nav-key" routerLink="/settings/fields" routerLinkActive="active" ariaCurrentWhenActive="page">
               {{ labels().fieldSettings }}
             </a>
@@ -96,8 +100,15 @@ export class App {
   private readonly configuration = inject(Configuration);
   protected readonly pageTitle = toSignal(inject(Router).events.pipe(
     filter(event => event instanceof NavigationEnd),
-    map(event => event.urlAfterRedirects === '/settings/fields' ? 'fieldSettings' as const
-      : event.urlAfterRedirects === '/suppliers' ? 'suppliers' as const : 'account' as const),
+    map(event => {
+      const path = event.urlAfterRedirects.split(/[?#]/)[0] ?? '';
+      if (path === '/settings/fields') return 'fieldSettings' as const;
+      if (path === '/suppliers') return 'suppliers' as const;
+      if (path === '/products/setup') return 'catalogueSetup' as const;
+      if (path === '/products/new') return 'newProduct' as const;
+      if (path.startsWith('/products/') && path.endsWith('/edit')) return 'editProduct' as const;
+      return path === '/products' ? 'products' as const : 'account' as const;
+    }),
   ), { initialValue: 'account' as const });
   protected readonly signingOut = signal(false);
   protected readonly signOutError = signal<IdentityError | null>(null);

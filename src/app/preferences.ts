@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import messages from './messages.json';
 import administrationMessages from './administration-messages.json';
+import catalogueMessages from './catalogue-messages.json';
 import type { components } from './identity.generated';
 
 export type Language = components['schemas']['Profile']['preferred_language'];
@@ -45,7 +46,9 @@ export class Preferences {
     const policy = this.configuration();
     return languages.filter(language => !policy || policy.options.includes(language.value));
   });
-  readonly labels = computed(() => ({ ...messages[this.language()], ...administrationMessages[this.language()] }));
+  readonly labels = computed(() => ({
+    ...messages[this.language()], ...administrationMessages[this.language()], ...catalogueMessages[this.language()],
+  }));
 
   constructor() {
     const language = stored('superpos.language');

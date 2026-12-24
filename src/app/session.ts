@@ -12,7 +12,9 @@ export type IdentityError = components['schemas']['Error'];
 const timeout = { timeout: 12000 } as const;
 
 export function safeProtectedRoute(value: string | null): string {
-  return value && ['/account#profile', '/account#security', '/settings/fields', '/suppliers'].includes(value)
+  return value && (['/account#profile', '/account#security', '/settings/fields', '/suppliers',
+    '/products', '/products/setup', '/products/new'].includes(value) ||
+    /^\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit$/i.test(value))
     ? value : '/account';
 }
 

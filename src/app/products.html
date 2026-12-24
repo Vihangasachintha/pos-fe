@@ -1,0 +1,126 @@
+@if (configuration.error(); as failure) {
+  <div class="panel admin-panel">
+    <superpos-administration-feedback [error]="failure"/>
+    <button class="secondary" type="button" (click)="configuration.refresh()">{{ labels().retry }}</button>
+  </div>
+}
+@if (configuration.ready()) {
+  <section class="panel admin-panel">
+    <div class="admin-heading">
+      <div class="actions admin-actions">
+        <a class="secondary catalogue-link" routerLink="/products/setup">{{ labels().catalogueSetup }}</a>
+        <a class="primary catalogue-link" routerLink="/products/new">{{ labels().newProduct }}</a>
+      </div>
+    </div>
+    <div class="catalogue-filters">
+      @if (searchKeys().length) {
+        <label>
+          <span>{{ labels().productSearch }}</span>
+          <input type="search" id="product-search" #query [value]="filter().q ?? ''" maxlength="120"
+            (input)="search(query.value, $event)" (compositionend)="search(query.value)" (keydown.enter)="search(query.value)">
+          <small>
+            @for (key of searchKeys(); track key; let last = $last) {
+              {{ configuration.label(key) }}{{ last ? '' : ' · ' }}
+            }
+          </small>
+        </label>
+      }
+      @if (categoryFilter()) {
+        <superpos-catalogue-choice kind="categories" controlId="product-category-filter" empty="allChoices"
+          [label]="configuration.label('category')" [value]="filter().category_id ?? ''" (valueChange)="filterBy('category_id', $event)"/>
+      }
+      @if (brandFilter()) {
+        <superpos-catalogue-choice kind="brands" controlId="product-brand-filter" empty="allChoices"
+          [label]="configuration.label('brand')" [value]="filter().brand_id ?? ''" (valueChange)="filterBy('brand_id', $event)"/>
+      }
+      @if (configuration.show('product_status')) {
+        <label>
+          <span>{{ configuration.label('product_status') }}</span>
+          <select #status [value]="filter().status ?? ''" (change)="filterBy('status', status.value)">
+            <option value="">{{ labels().allStatuses }}</option>
+            <option value="active">{{ labels().active }}</option>
+            <option value="inactive">{{ labels().inactive }}</option>
+          </select>
+        </label>
+      }
+      @if (configuration.show('stock_status')) {
+        <label>
+          <span>{{ configuration.label('stock_status') }}</span>
+          <select #stock [value]="filter().stock_status ?? ''" (change)="filterBy('stock_status', stock.value)">
+            <option value="">{{ labels().allStatuses }}</option>
+            <option value="out">{{ labels().out }}</option>
+            <option value="inactive">{{ labels().inactive }}</option>
+          </select>
+        </label>
+      }
+    </div>
+    <div class="supplier-results" [attr.aria-busy]="loading()">
+      @if (error(); as failure) {
+        <superpos-administration-feedback [error]="failure"/>
+        <button class="secondary" type="button" (click)="retry()">{{ labels().retry }}</button>
+      } @else if (loading()) {
+        <p role="status">{{ labels().checking }}</p>
+      } @else if (page(); as results) {
+        <p class="hint" role="status">{{ labels().productCount }} {{ results.total }}</p>
+        @if (results.items.length) {
+          <div class="table-region" tabindex="0" role="region" [attr.aria-label]="labels().products">
+            <table class="admin-table catalogue-table">
+              <thead><tr>
+                @for (key of columns(); track key) { <th scope="col">{{ configuration.label(key) }}</th> }
+                <th scope="col">{{ labels().actions }}</th>
+              </tr></thead>
+              <tbody>
+                @for (item of results.items; track item.id) {
+                  <tr>
+                    @for (key of columns(); track key) {
+                      <td [class.catalogue-price-cell]="key === 'unit_selling_price' || key === 'unit_billing_price'"
+                        [class.catalogue-code-cell]="key === 'sku' || key === 'barcode'">
+                        @if (key === 'product_image' && item.image_url) {
+                          <img class="product-thumb" [src]="item.image_url" alt="" width="48" height="48" loading="lazy">
+                        } @else {
+                          <bdi>{{ value(item, key) }}</bdi>
+                        }
+                      </td>
+                    }
+                    <td><button class="secondary" type="button" (click)="showDetail(detailDialog, item.id)">{{ labels().viewProduct }}</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p>{{ filter().q || filter().status || filter().stock_status || filter().category_id || filter().brand_id
+            ? labels().noProducts : labels().emptyProducts }}</p>
+        }
+        @if (results.next_cursor || cursorStack().length > 1) {
+          <div class="actions admin-actions pagination">
+            <button class="secondary" type="button" [disabled]="cursorStack().length === 1" (click)="navigate(false)">{{ labels().previousPage }}</button>
+            <button class="secondary" type="button" [disabled]="!results.next_cursor" (click)="navigate(true)">{{ labels().nextPage }}</button>
+          </div>
+        }
+      }
+    </div>
+  </section>
+  <dialog #detailDialog class="panel admin-dialog" aria-labelledby="product-detail-title" (close)="detailId.set('')">
+    <div class="admin-heading">
+      <h2 id="product-detail-title">{{ labels().viewProduct }}</h2>
+      <button class="secondary" type="button" autofocus (click)="detailDialog.close()">{{ labels().close }}</button>
+    </div>
+    @if (detailError(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button class="secondary" type="button" (click)="retry(true)">{{ labels().retry }}</button>
+    } @else if (detail(); as item) {
+      @if (configuration.show('product_image') && item.image_url) {
+        <img class="product-photo" [src]="item.image_url" [alt]="configuration.label('product_image')">
+      }
+      <dl class="supplier-details">
+        @for (key of details(); track key) {
+          <div><dt>{{ configuration.label(key) }}</dt><dd><bdi>{{ value(item, key) }}</bdi></dd></div>
+        }
+      </dl>
+      <a class="primary catalogue-link" [routerLink]="['/products', item.id, 'edit']" (click)="detailDialog.close()">{{ labels().editProduct }}</a>
+    } @else {
+      <p role="status">{{ labels().checking }}</p>
+    }
+  </dialog>
+}

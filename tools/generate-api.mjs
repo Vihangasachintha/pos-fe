@@ -6,6 +6,7 @@ const contracts = [
   ['../be/contracts/p11.openapi.json', 'src/app/api.generated.ts'],
   ['../be/contracts/identity.openapi.json', 'src/app/identity.generated.ts'],
   ['../be/contracts/administration.openapi.json', 'src/app/administration.generated.ts'],
+  ['../be/contracts/catalogue.openapi.json', 'src/app/catalogue.generated.ts'],
 ];
 for (const [source, destination] of contracts) {
   const result = spawnSync(process.execPath, [generator, source, '-o', destination, ...process.argv.slice(2)], {

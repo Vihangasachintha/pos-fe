@@ -12,7 +12,7 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-The production build writes static files to `dist/superpos/browser`. To run locally, apply backend migration 00003, bootstrap an administrator and start the Go API, then run `npm.cmd start` in the frontend. Open the [sign-in page](http://127.0.0.1:4200/login). In production, serve Angular and the API on the same HTTPS origin and serve the Angular index for direct visits to `/login`, `/account`, `/settings/fields` and `/suppliers`.
+The production build writes static files to `dist/superpos/browser`. To run locally, apply backend migrations through 00005, bootstrap an administrator and start the Go API, then run `npm.cmd start` in the frontend. Open the [sign-in page](http://127.0.0.1:4200/login). In production, serve Angular and the API on the same HTTPS origin and serve the Angular index for direct visits to `/login`, `/account`, `/settings/fields`, `/suppliers` and `/products` and its subroutes.
 
 If you use `http://localhost:4200` in the browser, set `SUPERPOS_APP_ORIGIN=http://localhost:4200` and `SUPERPOS_ALLOW_LOCAL_HTTP=1` in the backend launch environment. Restart the Angular development server after changes to the workspace asset or proxy configuration.
 
@@ -21,6 +21,12 @@ On **Account**, edit your name, contact details or preferred language and save. 
 In **Field settings**, search by label or key, review affected pages, then save. **Reset fields** prepares a draft with every switch on. Confirm the reset and save the draft to apply it. If another administrator has saved changes, compare the latest values with your draft. Use **Use latest and keep my edits** to review and submit against the current revision. In **Store languages**, keep at least one language enabled and select an enabled default. An account with a disabled saved language sees the store default until the saved language is available again or the administrator chooses a new preference.
 
 In **Suppliers**, search, filter by status, open details, or add a supplier with a personal or company name. Review the warning before saving a separate record with matching company and contact information. Open a supplier's details to deactivate or reactivate it. If both name fields are hidden, use the link to **Field settings** to restore at least one before adding a supplier.
+
+In **Products**, scan or type a SKU or barcode, or search by a product name in any of its saved languages. Filter by category, brand, product status or stock status. Open **Product details** to see the billing price and available stock. Use **New product** or **Edit product** to manage names, descriptions, codes, pricing, the preferred supplier and a product photo. A new product starts inactive with zero stock. Activate it in the editor when it is ready.
+
+In **Categories and brands**, add or rename an entry. Use **Reassign products** to preview how many products will move to the selected replacement. A referenced entry can be deleted after those products move.
+
+Enter a default brand name and add Sinhala and Tamil names if available. The brand directory and product selectors accept searches in all three languages. The selected display language takes precedence, followed by the store default and the first available name.
 
 ## Contract and browser checks
 
@@ -33,6 +39,6 @@ npm.cmd test
 
 After an approved contract change, run `npm.cmd run generate:api` to update the types. Run `npm.cmd run test:workbook` when the original Fields workbook is available in the backend's local `docs/superpos/source/` folder.
 
-Run `npx.cmd playwright install chromium` once to install the test browser. Use a fresh disposable database with migration 00003 and a synthetic named administrator. Supply the passphrase through `SUPERPOS_E2E_PASSWORD`. The suite uses `m02.browser` by default or the value of `SUPERPOS_E2E_USERNAME`. Browser tests run serially because they change the shared store configuration and synthetic account and create supplier fixtures. With only the readiness check in scope, run `npm.cmd run test:browser -- readiness.spec.ts`.
+Run `npx.cmd playwright install chromium` once to install the test browser. Use a fresh disposable database with migrations through 00005, a temporary product image directory and two synthetic administrators with the same temporary passphrase. Supply that passphrase through `SUPERPOS_E2E_PASSWORD`. The identity and administration tests use `m02.browser` by default or `SUPERPOS_E2E_USERNAME`. The catalogue tests use `m04.browser` by default or `SUPERPOS_E2E_CATALOGUE_USERNAME` so the suites exercise their own per-account sign-in limits. Browser tests run serially because they share the store configuration. With only the readiness check in scope, run `npm.cmd run test:browser -- readiness.spec.ts`.
 
 To use an installed Chromium-based browser, set `SUPERPOS_CHROMIUM_PATH`. For parallel local environments, set `SUPERPOS_BROWSER_PORT` and `SUPERPOS_API_TARGET`, and configure Go's `SUPERPOS_APP_ORIGIN` to match the browser origin. The defaults are browser port `4200` and API target `http://127.0.0.1:8080`.

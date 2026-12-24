@@ -1,0 +1,105 @@
+<section class="panel admin-panel">
+  <div class="admin-heading">
+    <h2>{{ heading() }}</h2>
+    @if (fields().length) {
+      <button class="primary" type="button" (click)="open(editor, 'edit')">
+        {{ isCategory() ? labels().newCategory : labels().newBrand }}
+      </button>
+    }
+  </div>
+  @if (fields().length) {
+    <label class="catalogue-label">
+      <span>{{ labels().search }}</span>
+      <input type="search" #queryBox [value]="query()" maxlength="120"
+        (input)="search(queryBox.value, $event)" (compositionend)="search(queryBox.value)">
+    </label>
+    @if (notice()) { <p class="hint" role="status">{{ notice() }}</p> }
+    @if (listError(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button class="secondary" type="button" (click)="retry()">{{ labels().retry }}</button>
+    } @else if (loading()) {
+      <p role="status">{{ labels().checking }}</p>
+    } @else {
+      <p class="hint" role="status">{{ labels().matchingRecords }} {{ total() }}</p>
+      @if (rows().length) {
+        <ul class="classification-list">
+          @for (item of rows(); track item.id) {
+            <li>
+              <strong><bdi>{{ name(item) || labels().unavailableValue }}</bdi></strong>
+              <div class="actions admin-actions">
+                <button class="secondary" type="button" (click)="open(editor, 'edit', item)">{{ labels().editClassification }}</button>
+                @if (canReassign()) {
+                  <button class="secondary" type="button" (click)="open(editor, 'reassign', item)">{{ labels().reassignProducts }}</button>
+                }
+                <button class="secondary" type="button" (click)="open(editor, 'delete', item)">{{ labels().deleteClassification }}</button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ query() ? labels().noChoices : labels().emptyClassification }}</p>
+      }
+      @if (next() || cursorStack().length > 1) {
+        <div class="actions admin-actions pagination">
+          <button class="secondary" type="button" [disabled]="cursorStack().length === 1" (click)="navigate(false)">{{ labels().previousPage }}</button>
+          <button class="secondary" type="button" [disabled]="!next()" (click)="navigate(true)">{{ labels().nextPage }}</button>
+        </div>
+      }
+    }
+  } @else {
+    <p>{{ labels().classificationHidden }}</p>
+  }
+</section>
+<dialog #editor class="panel admin-dialog" [attr.aria-labelledby]="kind() + '-editor-title'"
+  [attr.aria-busy]="busy()" (cancel)="cancel($event)">
+  <div class="admin-heading">
+    <h2 [id]="kind() + '-editor-title'">
+      @switch (mode()) {
+        @case ('edit') {
+          {{ selected() ? labels().editClassification : (isCategory() ? labels().newCategory : labels().newBrand) }}
+        }
+        @case ('delete') { {{ labels().deleteClassification }} }
+        @case ('reassign') { {{ labels().reassignProducts }} }
+      }
+    </h2>
+    <button class="secondary" type="button" autofocus [disabled]="busy()" (click)="editor.close()">{{ labels().close }}</button>
+  </div>
+  <superpos-administration-feedback [error]="error()"/>
+  <form [formGroup]="form" (ngSubmit)="submit(editor)">
+    @if (mode() === 'edit') {
+      <fieldset class="supplier-form" [disabled]="busy()">
+        @for (field of fields(); track field) {
+          <label class="full-field">
+            <span>{{ fieldLabel(field) }}</span>
+            <input type="text" [name]="field" [formControlName]="field" maxlength="120"
+              [attr.lang]="field === 'brand_name_sinhala' ? 'si' : field === 'brand_name_tamil' ? 'ta' : null"
+              [attr.aria-invalid]="error()?.field === field || null">
+          </label>
+        }
+      </fieldset>
+    } @else if (selected(); as item) {
+      <p><strong><bdi>{{ name(item) }}</bdi></strong></p>
+      @if (mode() === 'delete') {
+        <p>{{ labels().deleteClassificationHint }}</p>
+      } @else if (canReassign()) {
+        <superpos-catalogue-choice [kind]="kind()" [controlId]="kind() + '-replacement'" [label]="labels().replacement"
+          [excluded]="item.id" [value]="target()" [disabled]="busy()" (valueChange)="changeTarget($event)"/>
+        <button class="secondary" type="button" [disabled]="busy() || !target()" (click)="showPreview()">{{ labels().preview }}</button>
+        @if (preview(); as impact) {
+          <p role="status">{{ labels().affectedProducts }} {{ impact.total }}</p>
+        }
+      }
+    }
+    <div class="actions admin-actions catalogue-footer">
+      <button class="secondary" type="button" [disabled]="busy()" (click)="editor.close()">{{ labels().cancel }}</button>
+      <button class="primary" type="submit" [disabled]="busy() || !fields().length ||
+        (mode() === 'reassign' && (!canReassign() || !preview()?.total))">
+        @switch (mode()) {
+          @case ('edit') { {{ labels().save }} }
+          @case ('delete') { {{ labels().deleteClassification }} }
+          @case ('reassign') { {{ labels().reassignProducts }} }
+        }
+      </button>
+    </div>
+  </form>
+</dialog>
