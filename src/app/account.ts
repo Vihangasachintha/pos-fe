@@ -2,6 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Configuration } from './administration';
+import { AdministrationFeedback } from './administration-feedback';
 import { IdentityFeedback } from './identity-feedback';
 import { Language, languages, Preferences } from './preferences';
 import { identityError, IdentityError, Profile, ProfilePatch, Session } from './session';
@@ -18,14 +20,17 @@ function editValues(profile: Profile) {
 
 @Component({
   selector: 'superpos-account',
-  imports: [ReactiveFormsModule, IdentityFeedback],
+  imports: [ReactiveFormsModule, IdentityFeedback, AdministrationFeedback],
   templateUrl: './account.html',
 })
 export class Account {
   protected readonly session = inject(Session);
+  protected readonly configuration = inject(Configuration);
   protected readonly prefs = inject(Preferences);
   protected readonly labels = this.prefs.labels;
-  protected readonly languages = languages;
+  protected readonly preferredAvailable = computed(() =>
+    this.prefs.availableLanguages().some(language => language.value === this.draft().preferred_language));
+  protected readonly savedLanguage = computed(() => languages.find(language => language.value === this.draft().preferred_language)?.label);
   private readonly document = inject(DOCUMENT);
   private readonly forms = inject(NonNullableFormBuilder);
   private readonly initial = this.session.profile()!;
@@ -45,11 +50,16 @@ export class Account {
   });
   private readonly draft = toSignal(this.detailsForm.valueChanges, { initialValue: this.detailsForm.getRawValue() });
   protected readonly contactChanged = computed(() =>
-    this.draft().email_address !== this.baseline().email_address ||
-    this.draft().phone_number !== this.baseline().phone_number);
+    (this.configuration.show('admin_email_address') && this.draft().email_address !== this.baseline().email_address) ||
+    (this.configuration.show('admin_phone_number') && this.draft().phone_number !== this.baseline().phone_number));
   protected readonly detailsChanged = computed(() => this.contactChanged() ||
-    this.draft().full_name !== this.baseline().full_name ||
-    this.draft().preferred_language !== this.baseline().preferred_language);
+    (this.configuration.show('full_name') && this.draft().full_name !== this.baseline().full_name) ||
+    (this.configuration.show('preferred_language') && this.preferredAvailable() &&
+      this.draft().preferred_language !== this.baseline().preferred_language));
+  protected readonly showDetails = computed(() => ['full_name', 'admin_email_address', 'admin_phone_number', 'preferred_language']
+    .some(key => this.configuration.show(key)));
+  protected readonly showMetadata = computed(() => ['username', 'account_status', 'last_login_at', 'admin_id']
+    .some(key => this.configuration.show(key)));
   protected readonly busy = signal<'details' | 'password' | null>(null);
   protected readonly profileError = signal<IdentityError | null>(null);
   protected readonly passwordError = signal<IdentityError | null>(null);
@@ -77,20 +87,22 @@ export class Account {
     this.profileError.set(null);
     this.profileNotice.set(null);
     const draft = this.detailsForm.getRawValue();
-    if (!draft.full_name.trim() || this.detailsForm.controls.email_address.invalid ||
+    const nameInvalid = this.configuration.show('full_name') && !draft.full_name.trim();
+    const emailInvalid = this.configuration.show('admin_email_address') && this.detailsForm.controls.email_address.invalid;
+    if (nameInvalid || emailInvalid ||
         (this.contactChanged() && !draft.current_password)) {
       this.detailsForm.markAllAsTouched();
       this.profileNotice.set('required');
-      this.focus(!draft.full_name.trim() ? 'profile-full_name'
-        : this.detailsForm.controls.email_address.invalid ? 'profile-email_address' : 'profile-current_password');
+      this.focus(nameInvalid ? 'profile-full_name' : emailInvalid ? 'profile-email_address' : 'profile-current_password');
       return;
     }
     const before = this.baseline();
     const patch: ProfilePatch = {};
-    if (draft.full_name !== before.full_name) patch.full_name = draft.full_name;
-    if (draft.email_address !== before.email_address) patch.email_address = draft.email_address;
-    if (draft.phone_number !== before.phone_number) patch.phone_number = draft.phone_number;
-    if (draft.preferred_language !== before.preferred_language) patch.preferred_language = draft.preferred_language;
+    if (this.configuration.show('full_name') && draft.full_name !== before.full_name) patch.full_name = draft.full_name;
+    if (this.configuration.show('admin_email_address') && draft.email_address !== before.email_address) patch.email_address = draft.email_address;
+    if (this.configuration.show('admin_phone_number') && draft.phone_number !== before.phone_number) patch.phone_number = draft.phone_number;
+    if (this.configuration.show('preferred_language') && this.preferredAvailable() &&
+        draft.preferred_language !== before.preferred_language) patch.preferred_language = draft.preferred_language;
     if (this.contactChanged()) patch.current_password = draft.current_password;
 
     this.busy.set('details');
@@ -110,6 +122,7 @@ export class Account {
     } catch (error: unknown) {
       const details = identityError(error);
       this.profileError.set(details);
+      if (details.code === 'field_hidden') void this.configuration.refresh();
       if (details.code === 'reauthentication_required') {
         this.detailsForm.controls.current_password.reset();
         this.focus('profile-current_password');

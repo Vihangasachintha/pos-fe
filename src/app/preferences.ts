@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import messages from './messages.json';
+import administrationMessages from './administration-messages.json';
 import type { components } from './identity.generated';
 
 export type Language = components['schemas']['Profile']['preferred_language'];
@@ -33,9 +34,18 @@ export class Preferences {
   private readonly document = inject(DOCUMENT);
   private readonly selectedLanguage = signal<Language>('en');
   private readonly selectedTheme = signal<Theme>('system');
-  readonly language = this.selectedLanguage.asReadonly();
+  private readonly configuration = signal<{ options: Language[]; fallback: Language } | null>(null);
+  readonly language = computed(() => {
+    const policy = this.configuration();
+    const selected = this.selectedLanguage();
+    return policy && !policy.options.includes(selected) ? policy.fallback : selected;
+  });
   readonly theme = this.selectedTheme.asReadonly();
-  readonly labels = computed(() => messages[this.language()]);
+  readonly availableLanguages = computed(() => {
+    const policy = this.configuration();
+    return languages.filter(language => !policy || policy.options.includes(language.value));
+  });
+  readonly labels = computed(() => ({ ...messages[this.language()], ...administrationMessages[this.language()] }));
 
   constructor() {
     const language = stored('superpos.language');
@@ -47,8 +57,13 @@ export class Preferences {
   setLanguage(value: string): void {
     if (!isLanguage(value)) return;
     this.selectedLanguage.set(value);
-    this.document.documentElement.lang = value;
+    this.document.documentElement.lang = this.language();
     persist('superpos.language', value);
+  }
+
+  configureLanguages(policy: { options: Language[]; fallback: Language } | null): void {
+    this.configuration.set(policy);
+    this.document.documentElement.lang = this.language();
   }
 
   setTheme(value: string): void {

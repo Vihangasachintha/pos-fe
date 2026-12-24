@@ -11,8 +11,9 @@ export type IdentityError = components['schemas']['Error'];
 
 const timeout = { timeout: 12000 } as const;
 
-export function safeAccountRoute(value: string | null): string {
-  return value === '/account#profile' || value === '/account#security' ? value : '/account';
+export function safeProtectedRoute(value: string | null): string {
+  return value && ['/account#profile', '/account#security', '/settings/fields', '/suppliers'].includes(value)
+    ? value : '/account';
 }
 
 export function identityError(error: unknown): IdentityError {
@@ -63,7 +64,7 @@ export class Session {
   }
 
   private end(expired: boolean, notice: IdentityError | null = null): void {
-    const returnTo = safeAccountRoute(this.router.url);
+    const returnTo = safeProtectedRoute(this.router.url);
     this.clear(notice);
     const destination = this.router.createUrlTree(['/login'], {
       queryParams: expired ? { returnTo } : undefined,
@@ -97,7 +98,7 @@ export class Session {
   async signIn(username: string, password: string, returnTo: string | null): Promise<void> {
     const profile = await firstValueFrom(this.http.post<Profile>('/api/v1/sessions', { username, password }, timeout));
     this.accept(profile, true);
-    await this.router.navigateByUrl(safeAccountRoute(returnTo), { replaceUrl: true });
+    await this.router.navigateByUrl(safeProtectedRoute(returnTo), { replaceUrl: true });
   }
 
   async signOut(): Promise<void> {
@@ -133,7 +134,7 @@ export const requireSession: CanActivateFn = async (_route, state) => {
   const session = inject(Session);
   const router = inject(Router);
   return await session.check() || router.createUrlTree(['/login'], {
-    queryParams: { returnTo: safeAccountRoute(state.url) },
+    queryParams: { returnTo: safeProtectedRoute(state.url) },
   });
 };
 
@@ -141,5 +142,5 @@ export const requireAnonymous: CanActivateFn = async route => {
   const session = inject(Session);
   const router = inject(Router);
   if (session.notice()) return true;
-  return await session.check() ? router.parseUrl(safeAccountRoute(route.queryParamMap.get('returnTo'))) : true;
+  return await session.check() ? router.parseUrl(safeProtectedRoute(route.queryParamMap.get('returnTo'))) : true;
 };

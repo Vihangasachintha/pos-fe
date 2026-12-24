@@ -1,0 +1,116 @@
+@if (configuration.error(); as failure) {
+  <div class="panel admin-panel">
+    <superpos-administration-feedback [error]="failure"/>
+    <button class="secondary" type="button" (click)="configuration.refresh()">{{ labels().retry }}</button>
+  </div>
+}
+@if (configuration.ready() && baseline()) {
+  <div class="admin-grid">
+    <section class="panel admin-panel" aria-labelledby="registry-heading">
+      <div class="admin-heading">
+        <h2 id="registry-heading">{{ labels().fieldVisibility }}</h2>
+        <div class="actions admin-actions">
+          <button class="secondary" type="button" (click)="resetDialog.showModal()" [disabled]="busy()">
+            {{ labels().resetFields }}
+          </button>
+          <button class="secondary" type="button" (click)="useLatest(false)" [disabled]="busy() || !changes().length">
+            {{ labels().cancel }}
+          </button>
+          <button class="primary" type="button" (click)="save()" [disabled]="busy() || stale() || !changes().length">
+            {{ busy() ? labels().working : labels().save }}
+          </button>
+        </div>
+      </div>
+      <dialog #resetDialog class="panel sign-out-dialog" aria-labelledby="reset-fields-heading">
+        <h2 id="reset-fields-heading">{{ labels().resetFields }}</h2>
+        <p>{{ labels().resetFieldsHint }}</p>
+        <div class="actions">
+          <button class="secondary" type="button" autofocus (click)="resetDialog.close()">{{ labels().cancel }}</button>
+          <button class="primary" type="button" (click)="reset(resetDialog)">{{ labels().resetFields }}</button>
+        </div>
+      </dialog>
+      @if (saved()) { <p class="feedback" role="status">{{ labels().saved }}</p> }
+      <superpos-administration-feedback [error]="error()"/>
+      @if (stale() || error()?.code === 'stale_revision') {
+        <section class="conflict" aria-labelledby="field-conflict-heading">
+          <h3 id="field-conflict-heading">{{ labels().reloadLatest }}</h3>
+          @if (error()?.code !== 'stale_revision') { <p role="status">{{ labels().stale_revision }}</p> }
+          <div class="table-region" tabindex="0" role="region" [attr.aria-label]="labels().reloadLatest">
+            <table class="admin-table">
+              <thead><tr><th scope="col">{{ labels().field }}</th><th scope="col">{{ labels().original }}</th>
+                <th scope="col">{{ labels().latest }}</th><th scope="col">{{ labels().draft }}</th></tr></thead>
+              <tbody>
+                @for (field of comparison(); track field.key) {
+                  <tr><th scope="row">{{ label(field) }}</th><td>{{ field.enabled ? labels().on : labels().off }}</td>
+                    <td>{{ latestEnabled(field) ? labels().on : labels().off }}</td>
+                    <td>{{ enabled(field) ? labels().on : labels().off }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <button class="secondary" type="button" [disabled]="busy()" (click)="useLatest(true)">{{ labels().keepDraft }}</button>
+        </section>
+      }
+      <div class="field-pair admin-filters">
+        <label>
+          <span>{{ labels().searchFields }}</span>
+          <input type="search" #fieldSearch [value]="search()" (input)="search.set(fieldSearch.value)">
+        </label>
+        <label>
+          <span>{{ labels().fieldGroup }}</span>
+          <select #groupChoice [value]="group()" (change)="group.set(groupChoice.value)">
+            <option value="">{{ labels().allGroups }}</option>
+            @for (groupName of groups(); track groupName) {
+              <option [value]="groupName">{{ placement(groupName) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="registry-list" role="region" [attr.aria-label]="labels().fieldSettings" tabindex="0">
+        @for (groupRow of matchingGroups(); track groupRow.group) {
+          <section class="field-group">
+            <h3>{{ placement(groupRow.group) }}</h3>
+            @for (field of groupRow.fields; track field.key) {
+              <label class="switch-row" [attr.data-field]="field.key">
+                <span>
+                  <strong>{{ label(field) }}</strong>
+                  <code>{{ field.key }}</code>
+                  @if (parentOff(field)) { <small>{{ labels().hiddenByLocation }}</small> }
+                </span>
+                <span class="switch-control">
+                  <span aria-hidden="true">{{ enabled(field) ? labels().on : labels().off }}</span>
+                  <input type="checkbox" role="switch" #fieldSwitch [attr.aria-label]="label(field)" [checked]="enabled(field)"
+                    [disabled]="busy()" (change)="set(field, fieldSwitch.checked)">
+                </span>
+              </label>
+            }
+          </section>
+        } @empty {
+          <p role="status">{{ labels().noFields }}</p>
+        }
+      </div>
+    </section>
+    <div class="admin-stack">
+      <aside class="panel admin-panel" aria-labelledby="field-preview-heading">
+        <h2 id="field-preview-heading">{{ labels().preview }}</h2>
+        <div class="change-preview">
+          @for (change of impact(); track change.field.key) {
+            <details [open]="impact().length <= 5">
+              <summary>{{ label(change.field) }} <strong>{{ change.enabled ? labels().on : labels().off }}</strong></summary>
+              <ul [attr.aria-label]="labels().affectedPages">
+                @for (item of change.placements; track item.row) {
+                  <li>{{ placement(item.page) }} · {{ placement(item.section) }}</li>
+                }
+              </ul>
+            </details>
+          } @empty {
+            <p class="hint">{{ labels().noChanges }}</p>
+          }
+        </div>
+      </aside>
+      <superpos-language-settings/>
+    </div>
+  </div>
+} @else if (!configuration.error()) {
+  <p role="status">{{ labels().checking }}</p>
+}

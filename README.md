@@ -12,11 +12,15 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-The production build writes static files to `dist/superpos/browser`. To run locally, bootstrap an administrator and start the Go API using the backend README, then run `npm.cmd start` in the frontend. Open the [sign-in page](http://127.0.0.1:4200/login). In production, serve Angular and the API on the same HTTPS origin and serve the Angular index for direct visits to `/login` and `/account`.
+The production build writes static files to `dist/superpos/browser`. To run locally, apply backend migration 00003, bootstrap an administrator and start the Go API, then run `npm.cmd start` in the frontend. Open the [sign-in page](http://127.0.0.1:4200/login). In production, serve Angular and the API on the same HTTPS origin and serve the Angular index for direct visits to `/login`, `/account`, `/settings/fields` and `/suppliers`.
 
 If you use `http://localhost:4200` in the browser, set `SUPERPOS_APP_ORIGIN=http://localhost:4200` and `SUPERPOS_ALLOW_LOCAL_HTTP=1` in the backend launch environment. Restart the Angular development server after changes to the workspace asset or proxy configuration.
 
 On **Account**, edit your name, contact details or preferred language and save. Changing contact details or your password requires the current password. The display language can be previewed without saving account changes. Appearance follows the system by default and can be set to Graphite or Pearl on this browser. Signing out ends the current session. Changing the password ends the previous sessions and leaves the current browser signed in with a fresh session.
+
+In **Field settings**, search by label or key, review affected pages, then save. **Reset fields** prepares a draft with every switch on. Confirm the reset and save the draft to apply it. If another administrator has saved changes, compare the latest values with your draft. Use **Use latest and keep my edits** to review and submit against the current revision. In **Store languages**, keep at least one language enabled and select an enabled default. An account with a disabled saved language sees the store default until the saved language is available again or the administrator chooses a new preference.
+
+In **Suppliers**, search, filter by status, open details, or add a supplier with a personal or company name. Review the warning before saving a separate record with matching company and contact information. Open a supplier's details to deactivate or reactivate it. If both name fields are hidden, use the link to **Field settings** to restore at least one before adding a supplier.
 
 ## Contract and browser checks
 
@@ -29,6 +33,6 @@ npm.cmd test
 
 After an approved contract change, run `npm.cmd run generate:api` to update the types. Run `npm.cmd run test:workbook` when the original Fields workbook is available in the backend's local `docs/superpos/source/` folder.
 
-Run `npx.cmd playwright install chromium` once to install the test browser. Before running `npm.cmd run test:browser`, provision a synthetic named administrator on an isolated backend. Supply its passphrase from your local test secret store through `SUPERPOS_E2E_PASSWORD`. The suite uses `m02.browser` by default or the value of `SUPERPOS_E2E_USERNAME`. The test changes that account's saved language. With only the readiness check in scope, run `npm.cmd run test:browser -- readiness.spec.ts`.
+Run `npx.cmd playwright install chromium` once to install the test browser. Use a fresh disposable database with migration 00003 and a synthetic named administrator. Supply the passphrase through `SUPERPOS_E2E_PASSWORD`. The suite uses `m02.browser` by default or the value of `SUPERPOS_E2E_USERNAME`. Browser tests run serially because they change the shared store configuration and synthetic account and create supplier fixtures. With only the readiness check in scope, run `npm.cmd run test:browser -- readiness.spec.ts`.
 
 To use an installed Chromium-based browser, set `SUPERPOS_CHROMIUM_PATH`. For parallel local environments, set `SUPERPOS_BROWSER_PORT` and `SUPERPOS_API_TARGET`, and configure Go's `SUPERPOS_APP_ORIGIN` to match the browser origin. The defaults are browser port `4200` and API target `http://127.0.0.1:8080`.

@@ -5,6 +5,7 @@ const generator = fileURLToPath(new URL('../node_modules/openapi-typescript/bin/
 const contracts = [
   ['../be/contracts/p11.openapi.json', 'src/app/api.generated.ts'],
   ['../be/contracts/identity.openapi.json', 'src/app/identity.generated.ts'],
+  ['../be/contracts/administration.openapi.json', 'src/app/administration.generated.ts'],
 ];
 for (const [source, destination] of contracts) {
   const result = spawnSync(process.execPath, [generator, source, '-o', destination, ...process.argv.slice(2)], {

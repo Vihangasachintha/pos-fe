@@ -84,4 +84,4 @@ Use only V32. If supplied, inspect `references/dashboard.png`, `navigation.png`,
 
 ## Frontend commit messages
 
-Follow the project guide's commit-message rules after phase approval. Review the frontend Git status and staged changes. When approved files are unstaged, include `git -C .\fe add -- <paths>` before `git -C .\fe commit -m "<type>(<phase>): <frontend summary>" -m "<body>"`. In the body, describe the approved Angular or generated client changes and how they were verified.
+Follow the project guide when the owner approves a named phase. Check frontend status, staged changes and recent commits. If that phase is already committed, report its SHA and subject. For approved uncommitted changes, give the owner terminal-ready PowerShell commands to run manually, with scoped staging and `git -C .\fe commit -m "<type>(<approved-phase>): <frontend summary>" -m "<body>"`. Use the lowercase approved phase ID and describe that phase's Angular or generated client changes and their verification. Leave later-phase changes outside the staged diff.

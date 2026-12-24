@@ -6,6 +6,8 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './test/browser',
+  // The isolated browser fixture shares one administrator and one store settings row.
+  workers: 1,
   use: {
     baseURL,
     launchOptions: { executablePath: process.env['SUPERPOS_CHROMIUM_PATH'] },

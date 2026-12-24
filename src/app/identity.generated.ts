@@ -91,7 +91,7 @@ export interface components {
         };
         Error: {
             /** @enum {string} */
-            code: "invalid_request" | "invalid_credentials" | "authentication_required" | "request_forbidden" | "invalid_field" | "reauthentication_required" | "too_many_attempts" | "unavailable";
+            code: "invalid_request" | "invalid_credentials" | "authentication_required" | "request_forbidden" | "invalid_field" | "field_hidden" | "reauthentication_required" | "too_many_attempts" | "unavailable";
             /** Format: uuid */
             request_id: string;
             /** @enum {string} */

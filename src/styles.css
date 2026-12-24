@@ -1,3 +1,5 @@
+@import './app/administration.css';
+
 :root {
   color-scheme: dark;
   --canvas: #121317;

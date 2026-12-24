@@ -1,0 +1,192 @@
+{
+  "Products": {
+    "en": "Products",
+    "si": "නිෂ්පාදන",
+    "ta": "பொருட்கள்"
+  },
+  "Sales": {
+    "en": "Sales",
+    "si": "විකුණුම්",
+    "ta": "விற்பனை"
+  },
+  "Inventory": {
+    "en": "Inventory",
+    "si": "තොග",
+    "ta": "இருப்பு"
+  },
+  "Suppliers": {
+    "en": "Suppliers",
+    "si": "සැපයුම්කරුවන්",
+    "ta": "வழங்குநர்கள்"
+  },
+  "Expenses": {
+    "en": "Expenses",
+    "si": "වියදම්",
+    "ta": "செலவுகள்"
+  },
+  "Account": {
+    "en": "Account",
+    "si": "ගිණුම",
+    "ta": "கணக்கு"
+  },
+  "Notifications": {
+    "en": "Notifications",
+    "si": "දැනුම්දීම්",
+    "ta": "அறிவிப்புகள்"
+  },
+  "Dashboard": {
+    "en": "Dashboard",
+    "si": "උපකරණ පුවරුව",
+    "ta": "முகப்புப் பலகை"
+  },
+  "Product form": {
+    "en": "Product form",
+    "si": "නිෂ්පාදන පෝරමය",
+    "ta": "பொருள் படிவம்"
+  },
+  "Batch entry": {
+    "en": "Batch entry",
+    "si": "තොග කාණ්ඩ ඇතුළත් කිරීම",
+    "ta": "தொகுதிப் பதிவு"
+  },
+  "Product list": {
+    "en": "Product list",
+    "si": "නිෂ්පාදන ලැයිස්තුව",
+    "ta": "பொருள் பட்டியல்"
+  },
+  "Search": {
+    "en": "Search",
+    "si": "සෙවීම",
+    "ta": "தேடல்"
+  },
+  "Filters": {
+    "en": "Filters",
+    "si": "පෙරහන්",
+    "ta": "வடிப்பான்கள்"
+  },
+  "Categories and brands": {
+    "en": "Categories and brands",
+    "si": "කාණ්ඩ සහ වෙළඳ නාම",
+    "ta": "வகைகளும் வணிகக் குறிகளும்"
+  },
+  "Transaction details": {
+    "en": "Transaction details",
+    "si": "ගනුදෙනු විස්තර",
+    "ta": "பரிவர்த்தனை விவரங்கள்"
+  },
+  "Customer details": {
+    "en": "Customer details",
+    "si": "පාරිභෝගික විස්තර",
+    "ta": "வாடிக்கையாளர் விவரங்கள்"
+  },
+  "Purchased items": {
+    "en": "Purchased items",
+    "si": "මිලදී ගත් අයිතම",
+    "ta": "வாங்கிய உருப்படிகள்"
+  },
+  "Billing summary": {
+    "en": "Billing summary",
+    "si": "බිල් සාරාංශය",
+    "ta": "விலைப்பட்டியல் சுருக்கம்"
+  },
+  "Payment details": {
+    "en": "Payment details",
+    "si": "ගෙවීම් විස්තර",
+    "ta": "கட்டண விவரங்கள்"
+  },
+  "Refund details": {
+    "en": "Refund details",
+    "si": "ආපසු ගෙවීම් විස්තර",
+    "ta": "பணம் திருப்பிய விவரங்கள்"
+  },
+  "Sales history": {
+    "en": "Sales history",
+    "si": "විකුණුම් ඉතිහාසය",
+    "ta": "விற்பனை வரலாறு"
+  },
+  "Summary cards": {
+    "en": "Summary cards",
+    "si": "සාරාංශ කාඩ්පත්",
+    "ta": "சுருக்க அட்டைகள்"
+  },
+  "Stock overview": {
+    "en": "Stock overview",
+    "si": "තොග දළ විශ්ලේෂණය",
+    "ta": "இருப்புக் கண்ணோட்டம்"
+  },
+  "Stock details": {
+    "en": "Stock details",
+    "si": "තොග විස්තර",
+    "ta": "இருப்பு விவரங்கள்"
+  },
+  "Stock receipt": {
+    "en": "Stock receipt",
+    "si": "තොග ලැබීම",
+    "ta": "சரக்குப் பெறுகை"
+  },
+  "Storage locations": {
+    "en": "Storage locations",
+    "si": "ගබඩා ස්ථාන",
+    "ta": "சேமிப்பு இடங்கள்"
+  },
+  "Stock movements": {
+    "en": "Stock movements",
+    "si": "තොග සංචලන",
+    "ta": "இருப்பு நகர்வுகள்"
+  },
+  "Supplier form": {
+    "en": "Supplier form",
+    "si": "සැපයුම්කරු පෝරමය",
+    "ta": "வழங்குநர் படிவம்"
+  },
+  "Supplier list": {
+    "en": "Supplier list",
+    "si": "සැපයුම්කරු ලැයිස්තුව",
+    "ta": "வழங்குநர் பட்டியல்"
+  },
+  "Expense form": {
+    "en": "Expense form",
+    "si": "වියදම් පෝරමය",
+    "ta": "செலவுப் படிவம்"
+  },
+  "Expense list": {
+    "en": "Expense list",
+    "si": "වියදම් ලැයිස්තුව",
+    "ta": "செலவுப் பட்டியல்"
+  },
+  "Profile": {
+    "en": "Profile",
+    "si": "පැතිකඩ",
+    "ta": "சுயவிவரம்"
+  },
+  "Alert settings": {
+    "en": "Alert settings",
+    "si": "අනතුරු ඇඟවීම් සැකසුම්",
+    "ta": "எச்சரிக்கை அமைப்புகள்"
+  },
+  "Notification list": {
+    "en": "Notification list",
+    "si": "දැනුම්දීම් ලැයිස්තුව",
+    "ta": "அறிவிப்புப் பட்டியல்"
+  },
+  "Recent sales": {
+    "en": "Recent sales",
+    "si": "මෑත විකුණුම්",
+    "ta": "சமீபத்திய விற்பனை"
+  },
+  "Restocking": {
+    "en": "Restocking",
+    "si": "යළි තොග පිරවීම",
+    "ta": "இருப்பை நிரப்புதல்"
+  },
+  "Expiring products": {
+    "en": "Expiring products",
+    "si": "කල් ඉකුත්වන නිෂ්පාදන",
+    "ta": "காலாவதியாகும் பொருட்கள்"
+  },
+  "Upcoming expenses": {
+    "en": "Upcoming expenses",
+    "si": "ඉදිරි වියදම්",
+    "ta": "வரவிருக்கும் செலவுகள்"
+  }
+}

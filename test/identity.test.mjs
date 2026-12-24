@@ -7,6 +7,7 @@ import addFormats from 'ajv-formats';
 
 const contract = JSON.parse(await readFile(new URL('../../be/contracts/identity.openapi.json', import.meta.url), 'utf8'));
 const messages = JSON.parse(await readFile(new URL('../src/app/messages.json', import.meta.url), 'utf8'));
+const administration = JSON.parse(await readFile(new URL('../src/app/administration-messages.json', import.meta.url), 'utf8'));
 
 test('identity contract validates principal-safe profiles, same-origin writes and stable denial codes', async () => {
   const api = await SwaggerParser.validate(structuredClone(contract));
@@ -51,11 +52,11 @@ test('identity contract validates principal-safe profiles, same-origin writes an
 test('the three locale dictionaries cover the same labels and every identity error', () => {
   assert.deepEqual(Object.keys(messages).sort(), ['en', 'si', 'ta']);
   const english = Object.keys(messages.en).sort();
-  for (const dictionary of Object.values(messages)) {
+  for (const [language, dictionary] of Object.entries(messages)) {
     assert.deepEqual(Object.keys(dictionary).sort(), english);
     for (const value of Object.values(dictionary)) assert.ok(value.trim());
     for (const code of contract.components.schemas.Error.properties.code.enum) {
-      assert.ok(dictionary[code], `Missing translation for ${code}`);
+      assert.ok(dictionary[code] || administration[language][code], `Missing translation for ${code}`);
     }
   }
 });

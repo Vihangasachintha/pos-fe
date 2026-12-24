@@ -1,8 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { afterRenderEffect, Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
+import { Configuration } from './administration';
 import { IdentityFeedback } from './identity-feedback';
-import { languages, Preferences } from './preferences';
+import { Preferences } from './preferences';
 import { identityError, IdentityError, Session } from './session';
 
 @Component({
@@ -22,6 +25,12 @@ import { identityError, IdentityError, Session } from './session';
           <nav [attr.aria-label]="labels().navigation">
             <a class="nav-key" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">
               {{ labels().account }}
+            </a>
+            <a class="nav-key" routerLink="/suppliers" routerLinkActive="active" ariaCurrentWhenActive="page">
+              {{ labels().suppliers }}
+            </a>
+            <a class="nav-key" routerLink="/settings/fields" routerLinkActive="active" ariaCurrentWhenActive="page">
+              {{ labels().fieldSettings }}
             </a>
           </nav>
           <div class="sidebar-footer">
@@ -49,7 +58,7 @@ import { identityError, IdentityError, Session } from './session';
       <div class="workspace">
         <header class="top-bar panel">
           @if (session.profile()) {
-            <h1>{{ labels().account }}</h1>
+            <h1>{{ labels()[pageTitle()] }}</h1>
           } @else {
             <div class="brand"><span class="brand-mark" aria-hidden="true">H</span>{{ labels().brand }}</div>
           }
@@ -57,7 +66,7 @@ import { identityError, IdentityError, Session } from './session';
             <label>
               <span>{{ labels().displayLanguage }}</span>
               <select #languageSelect (change)="prefs.setLanguage(languageSelect.value)">
-                @for (language of languages; track language.value) {
+                @for (language of prefs.availableLanguages(); track language.value) {
                   <option [value]="language.value" [lang]="language.value" [selected]="prefs.language() === language.value">{{ language.label }}</option>
                 }
               </select>
@@ -84,7 +93,12 @@ export class App {
   protected readonly prefs = inject(Preferences);
   protected readonly session = inject(Session);
   protected readonly labels = this.prefs.labels;
-  protected readonly languages = languages;
+  private readonly configuration = inject(Configuration);
+  protected readonly pageTitle = toSignal(inject(Router).events.pipe(
+    filter(event => event instanceof NavigationEnd),
+    map(event => event.urlAfterRedirects === '/settings/fields' ? 'fieldSettings' as const
+      : event.urlAfterRedirects === '/suppliers' ? 'suppliers' as const : 'account' as const),
+  ), { initialValue: 'account' as const });
   protected readonly signingOut = signal(false);
   protected readonly signOutError = signal<IdentityError | null>(null);
   protected readonly routeReady = signal(false);
@@ -130,11 +144,16 @@ export class App {
   }
 
   protected async restoreFromCache(event: PageTransitionEvent): Promise<void> {
-    if (event.persisted) await this.session.verifyVisible();
+    if (event.persisted) await this.verifyConfiguration();
     this.canRevealCachedPage.set(true);
   }
 
   protected verifyOnReturn(): void {
-    if (this.document.visibilityState === 'visible') void this.session.verifyVisible();
+    if (this.document.visibilityState === 'visible') void this.verifyConfiguration();
+  }
+
+  private async verifyConfiguration(): Promise<void> {
+    await this.session.verifyVisible();
+    await this.configuration.refresh();
   }
 }
