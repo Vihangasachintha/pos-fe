@@ -5,8 +5,8 @@ import SwaggerParser from '@apidevtools/swagger-parser';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 
-const documentPath = new URL('../../contracts/p11.openapi.json', import.meta.url);
-const fixturePath = new URL('../../fixtures/m01/synthetic.json', import.meta.url);
+const documentPath = new URL('../../be/contracts/p11.openapi.json', import.meta.url);
+const fixturePath = new URL('../../be/fixtures/m01/synthetic.json', import.meta.url);
 const spec = JSON.parse(await readFile(documentPath, 'utf8'));
 const fixture = JSON.parse(await readFile(fixturePath, 'utf8'));
 const { request, catalogue, expected } = fixture.sale;

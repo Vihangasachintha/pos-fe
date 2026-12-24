@@ -1,6 +1,6 @@
 # Herath SuperPOS • Frontend
 
-Read the repository `AGENTS.md` first. Use this guide for Angular code, styles, localization, generated API clients, component tests and browser tests. Read `backend/AGENTS.md` before changing a shared contract. Paths below are proposed browser routes. Preserve working routes and deep links.
+Read the shared project guide at `../be/PROJECT_GUIDE.md` when the backend checkout is available. Use this guide for Angular code, styles, localization, generated API clients, component tests and browser tests. Read `../be/AGENTS.md` before changing a shared contract. Paths below are proposed browser routes. Preserve working routes and deep links.
 
 ## Implement the requested workflow
 
@@ -83,4 +83,4 @@ Use only V32. If supplied, inspect `references/dashboard.png`, `navigation.png`,
 
 ## Frontend commit messages
 
-Follow the root guide's commit-message rules after phase approval. Review the frontend Git status and staged changes. When approved files are unstaged, include `git -C .\fe add -- <paths>` before `git -C .\fe commit -m "<type>(<phase>): <frontend summary>" -m "<body>"`. In the body, describe the approved Angular or generated client changes and how they were verified.
+Follow the project guide's commit-message rules after phase approval. Review the frontend Git status and staged changes. When approved files are unstaged, include `git -C .\fe add -- <paths>` before `git -C .\fe commit -m "<type>(<phase>): <frontend summary>" -m "<body>"`. In the body, describe the approved Angular or generated client changes and how they were verified.

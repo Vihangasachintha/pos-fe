@@ -8,8 +8,9 @@
     "start": "ng serve",
     "build": "ng build",
     "typecheck": "ngc --noEmit -p tsconfig.app.json",
-    "generate:api": "openapi-typescript ../contracts/p11.openapi.json -o src/app/api.generated.ts",
+    "generate:api": "openapi-typescript ../be/contracts/p11.openapi.json -o src/app/api.generated.ts",
     "test": "node --test test/*.test.mjs",
+    "test:workbook": "node --test test/workbook-check.mjs",
     "test:browser": "playwright test"
   },
   "dependencies": {

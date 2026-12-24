@@ -1,0 +1,25 @@
+name: Frontend build
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Type-check and build Angular
+        run: |
+          test "$(npm --version)" = "10.9.3"
+          npm ci --no-fund
+          npm run typecheck
+          npm run build

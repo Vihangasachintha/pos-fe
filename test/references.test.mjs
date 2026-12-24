@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const docs = new URL('../../docs/superpos/', import.meta.url);
-const reference = JSON.parse(await readFile(new URL('fields-reference.json', docs), 'utf8'));
+const reference = JSON.parse(await readFile(new URL('../../be/docs/superpos/fields-reference.json', import.meta.url), 'utf8'));
 
-test('field mapping matches the source workbook hash and baseline counts', async () => {
-  const workbook = await readFile(new URL('source/' + reference.workbook, docs));
-  assert.equal(createHash('sha256').update(workbook).digest('hex'), reference.sha256);
+test('field mapping preserves the baseline counts and references', () => {
   const stored = reference['Stored fields'];
   const calculated = reference['Calculated fields'];
   const switches = reference['Admin controls'];
