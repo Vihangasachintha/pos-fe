@@ -33,6 +33,19 @@ import { identityError, IdentityError, Session } from './session';
               [attr.aria-current]="pageTitle() === 'products' ? 'page' : null">
               {{ labels().products }}
             </a>
+            @if (configuration.show('storage_location')) {
+              <a class="nav-key" routerLink="/inventory/locations" routerLinkActive="active" ariaCurrentWhenActive="page">
+                {{ labels().stockLocations }}
+              </a>
+            }
+            <a class="nav-key" routerLink="/inventory/receive" routerLinkActive="active"
+              [attr.aria-current]="pageTitle() === 'receiveStock' ? 'page' : null">
+              {{ labels().receiveStock }}
+            </a>
+            <a class="nav-key" routerLink="/inventory/receipts" routerLinkActive="active"
+              [attr.aria-current]="pageTitle() === 'receiptHistory' ? 'page' : null">
+              {{ labels().receiptHistory }}
+            </a>
             <a class="nav-key" routerLink="/settings/fields" routerLinkActive="active" ariaCurrentWhenActive="page">
               {{ labels().fieldSettings }}
             </a>
@@ -97,13 +110,17 @@ export class App {
   protected readonly prefs = inject(Preferences);
   protected readonly session = inject(Session);
   protected readonly labels = this.prefs.labels;
-  private readonly configuration = inject(Configuration);
+  protected readonly configuration = inject(Configuration);
   protected readonly pageTitle = toSignal(inject(Router).events.pipe(
     filter(event => event instanceof NavigationEnd),
     map(event => {
       const path = event.urlAfterRedirects.split(/[?#]/)[0] ?? '';
       if (path === '/settings/fields') return 'fieldSettings' as const;
       if (path === '/suppliers') return 'suppliers' as const;
+      if (path === '/inventory/locations') return 'stockLocations' as const;
+      if (path === '/inventory/receipts') return 'receiptHistory' as const;
+      if (path.startsWith('/inventory/receipts/')) return 'stockReceipt' as const;
+      if (path === '/inventory/receive' || path.startsWith('/inventory/receive/')) return 'receiveStock' as const;
       if (path === '/products/setup') return 'catalogueSetup' as const;
       if (path === '/products/new') return 'newProduct' as const;
       if (path.startsWith('/products/') && path.endsWith('/edit')) return 'editProduct' as const;

@@ -1,0 +1,51 @@
+.receiving {
+  display: grid;
+  gap: 0.75rem;
+  container-type: inline-size;
+}
+.receiving-form, .receipt-rows { display: grid; gap: 0.75rem; min-inline-size: 0; }
+.receipt-panel, .receiving-status, .receipt-actions { padding: 1rem 1.125rem; min-inline-size: 0; }
+.receiving-status { display: grid; justify-items: start; gap: 0.625rem; overflow-wrap: anywhere; }
+.receipt-panel h2 { margin: 0; font-size: 1.0625rem; }
+.receipt-panel > h2 { margin-block-end: 0.75rem; }
+.receipt-section-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-block-end: 0.75rem; }
+.receipt-fields {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.625rem 0.875rem;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.receipt-fields > * { min-inline-size: 0; }
+.receipt-type, .receipt-number { grid-column: span 3; }
+.receipt-supplier { grid-column: span 5; }
+.receipt-meta { grid-column: span 4; }
+.receipt-product { grid-column: span 6; }
+.receipt-hint, .receipt-row-action { grid-column: 1 / -1; }
+.receipt-fields label { display: grid; gap: 0.3rem; font-size: 0.875rem; font-weight: 600; color: var(--support); }
+.receipt-fields input, .receipt-fields select { inline-size: 100%; scroll-margin-block: 1rem 5rem; color: var(--ink); }
+.receipt-error { display: block; color: var(--critical); margin-block-start: 0.25rem; overflow-wrap: anywhere; }
+.receipt-hint, .receipt-actions small { color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.receipt-row {
+  padding: 0.625rem 0.75rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.receipt-row legend { padding-inline: 0.35rem; font-weight: 650; }
+.receipt-row-action { display: flex; justify-content: flex-end; }
+.receipt-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.75rem; }
+.receipt-actions p { margin-inline-end: auto; }
+.receipt-section-header button, .receipt-row-action button, .receipt-actions button {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 41rem) {
+  .receipt-type, .receipt-supplier, .receipt-meta, .receipt-product, .receipt-number { grid-column: span 6; }
+}
+@container (max-width: 26rem) {
+  .receipt-fields > * { grid-column: 1 / -1; }
+  .receipt-panel, .receiving-status, .receipt-actions { padding: 0.75rem; }
+}

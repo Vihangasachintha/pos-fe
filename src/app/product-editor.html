@@ -126,6 +126,11 @@
           </fieldset>
         </div>
         <div class="actions admin-actions catalogue-footer">
+          @if (saved(); as product) {
+            @if (!changed().length && image() === undefined && !busy() && configuration.show('product_name')) {
+              <a class="secondary catalogue-link" [routerLink]="['/inventory', 'receive', product.id]">{{ labels().receiveStock }}</a>
+            }
+          }
           <a class="secondary catalogue-link" routerLink="/products">{{ labels().cancel }}</a>
           <button class="primary" type="submit" [disabled]="busy() || loading() || imageReading() ||
             (!changed().length && image() === undefined) || failure()?.code === 'stale_revision'">

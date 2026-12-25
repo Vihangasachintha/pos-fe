@@ -19,8 +19,9 @@
       @if (searchFields().length) {
         <label>
           <span>{{ labels().supplierSearch }}</span>
-          <input id="supplier-search" type="search" #supplierSearch maxlength="120" [value]="query()"
-            (input)="search(supplierSearch.value)" aria-describedby="supplier-search-fields">
+          <input id="supplier-search" type="search" #supplierSearch maxlength="120" [value]="searchInput.value()"
+            (input)="searchInput.update(supplierSearch.value, $event)" (compositionstart)="searchInput.cancel()"
+            (compositionend)="searchInput.update(supplierSearch.value)" aria-describedby="supplier-search-fields">
           <small id="supplier-search-fields">
             @for (key of searchFields(); track key; let last = $last) {
               {{ label(key) }}{{ last ? '' : ', ' }}

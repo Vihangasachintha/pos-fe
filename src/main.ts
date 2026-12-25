@@ -10,6 +10,10 @@ import { Suppliers } from './app/suppliers';
 import { CatalogueSetup } from './app/catalogue-setup';
 import { ProductEditor } from './app/product-editor';
 import { Products } from './app/products';
+import { StockLocations } from './app/stock-locations';
+import { StockReceipt } from './app/stock-receipt';
+import { StockReceiptHistory } from './app/stock-receipt-history';
+import { ReceiveStock } from './app/receive-stock';
 
 void bootstrapApplication(App, {
   providers: [
@@ -24,6 +28,11 @@ void bootstrapApplication(App, {
       { path: 'products/setup', component: CatalogueSetup, canActivate: [requireSession] },
       { path: 'products/new', component: ProductEditor, canActivate: [requireSession] },
       { path: 'products/:id/edit', component: ProductEditor, canActivate: [requireSession] },
+      { path: 'inventory/locations', component: StockLocations, canActivate: [requireSession] },
+      { path: 'inventory/receive', component: ReceiveStock, canActivate: [requireSession] },
+      { path: 'inventory/receive/:productId', component: ReceiveStock, canActivate: [requireSession] },
+      { path: 'inventory/receipts', component: StockReceiptHistory, canActivate: [requireSession] },
+      { path: 'inventory/receipts/:id', component: StockReceipt, canActivate: [requireSession] },
       { path: '**', redirectTo: 'account' },
     ]),
   ],

@@ -6,6 +6,7 @@ import { AdministrationFeedback } from './administration-feedback';
 import { brandKeys, CatalogueApi, categoryKeys, Classification, classificationVisible, Directory, Reassignment } from './catalogue';
 import { CatalogueChoice } from './catalogue-choice';
 import { Preferences } from './preferences';
+import { createSearchInput } from './search-input';
 
 type Key = typeof categoryKeys[number] | typeof brandKeys[number];
 type Mode = 'edit' | 'delete' | 'reassign';
@@ -39,6 +40,10 @@ export class ClassificationDirectory {
   protected readonly cursorStack = signal<(string | undefined)[]>([undefined]);
   protected readonly next = signal<string | null>(null);
   protected readonly query = signal('');
+  protected readonly searchInput = createSearchInput(value => {
+    this.query.set(value);
+    this.cursorStack.set([undefined]);
+  });
   protected readonly loading = signal(false);
   protected readonly listError = signal<AdministrationError | null>(null);
   protected readonly error = signal<AdministrationError | null>(null);
@@ -64,6 +69,7 @@ export class ClassificationDirectory {
       if (!this.configuration.ready()) return;
       const version = this.configuration.fields()?.revision;
       if (revision && revision !== version) {
+        this.searchInput.reset();
         this.query.set('');
         this.cursorStack.set([undefined]);
         this.preview.set(null);
@@ -77,27 +83,18 @@ export class ClassificationDirectory {
       let current = true;
       this.loading.set(true);
       this.listError.set(null);
-      const timer = setTimeout(async () => {
-        try {
-          const page = await this.api.directory(kind, query, cursor);
-          if (!current) return;
-          this.rows.set(page.items);
-          this.next.set(page.next_cursor);
-          this.total.set(page.total);
-        } catch (error: unknown) {
-          if (current) this.listError.set(administrationError(error));
-        } finally {
-          if (current) this.loading.set(false);
-        }
-      }, 160);
-      onCleanup(() => { current = false; clearTimeout(timer); });
+      onCleanup(() => { current = false; });
+      void this.api.directory(kind, query, cursor).then(page => {
+        if (!current) return;
+        this.rows.set(page.items);
+        this.next.set(page.next_cursor);
+        this.total.set(page.total);
+      }).catch((error: unknown) => {
+        if (current) this.listError.set(administrationError(error));
+      }).finally(() => {
+        if (current) this.loading.set(false);
+      });
     });
-  }
-
-  protected search(value: string, event?: Event): void {
-    if (event instanceof InputEvent && event.isComposing) return;
-    this.cursorStack.set([undefined]);
-    this.query.set(value);
   }
 
   protected retry(): void { this.refresh.update(value => value + 1); }

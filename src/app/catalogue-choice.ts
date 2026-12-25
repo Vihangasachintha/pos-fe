@@ -3,27 +3,39 @@ import { administrationError, AdministrationError, Configuration } from './admin
 import { AdministrationFeedback } from './administration-feedback';
 import { CatalogueApi, Choice, ChoiceKind } from './catalogue';
 import { Preferences } from './preferences';
+import { createSearchInput } from './search-input';
 
 @Component({
   selector: 'superpos-catalogue-choice',
   imports: [AdministrationFeedback],
+  host: { '[class.compact-search]': 'compactSearch()' },
+  styles: `
+    :host(.compact-search) .catalogue-choice > label {
+      margin-block-end: 0.3rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--support);
+    }
+    :host(.compact-search) summary { min-block-size: 1.5rem; padding-block: 0.2rem; font-size: 0.8125rem; }
+  `,
   template: `
     <div class="catalogue-choice">
       <label [for]="controlId()">{{ label() }}</label>
       <select [id]="controlId()" [value]="value()" [attr.aria-invalid]="invalid() || null"
-        [attr.aria-describedby]="invalid() ? 'product-feedback' : null"
-        [disabled]="disabled()" #select (change)="choose(select.value)">
+        [attr.aria-describedby]="invalid() ? feedbackId() : null"
+        [disabled]="disabled()" #select (change)="choose(select.value, searchPanel)">
         <option value="">{{ labels()[empty()] }}</option>
         @for (item of options(); track item.id) {
           <option [value]="item.id" [selected]="item.id === value()">{{ choiceLabel(item) }}</option>
         }
       </select>
-      <details>
+      <details #searchPanel>
         <summary>{{ labels().searchChoices }}</summary>
         <label>
           <span>{{ labels().search }}</span>
-          <input type="search" maxlength="120" [disabled]="disabled()" #searchBox
-            (input)="search(searchBox.value, $event)" (compositionend)="search(searchBox.value)">
+          <input type="search" maxlength="120" [disabled]="disabled()" #searchBox [value]="searchInput.value()"
+            (input)="searchInput.update(searchBox.value, $event)" (compositionstart)="searchInput.cancel()"
+            (compositionend)="searchInput.update(searchBox.value)">
         </label>
         @if (loading()) { <p role="status">{{ labels().checking }}</p> }
         @if (error(); as failure) {
@@ -33,7 +45,7 @@ import { Preferences } from './preferences';
           @if (items().length) {
             <ul class="choice-results">
               @for (item of items(); track item.id) {
-                <li><button class="secondary" type="button" [disabled]="disabled()" (click)="choose(item.id)">{{ choiceLabel(item) }}</button></li>
+                <li><button class="secondary" type="button" [disabled]="disabled()" (click)="choose(item.id, searchPanel, select)">{{ choiceLabel(item) }}</button></li>
               }
             </ul>
           } @else { <p>{{ labels().noChoices }}</p> }
@@ -51,12 +63,14 @@ export class CatalogueChoice {
   readonly kind = input.required<ChoiceKind>();
   readonly controlId = input.required<string>();
   readonly label = input.required<string>();
-  readonly empty = input<'noneSelected' | 'allChoices'>('noneSelected');
+  readonly empty = input<'noneSelected' | 'allChoices' | 'defaultStockLocation'>('noneSelected');
   readonly value = input('');
   readonly currentLabel = input('');
   readonly excluded = input('');
   readonly disabled = input(false);
   readonly invalid = input(false);
+  readonly compactSearch = input(false);
+  readonly feedbackId = input('product-feedback');
   readonly valueChange = output<string>();
   private readonly api = inject(CatalogueApi);
   private readonly configuration = inject(Configuration);
@@ -68,6 +82,10 @@ export class CatalogueChoice {
   protected readonly loading = signal(false);
   protected readonly error = signal<AdministrationError | null>(null);
   private readonly query = signal('');
+  protected readonly searchInput = createSearchInput(value => {
+    this.query.set(value);
+    this.cursors.set([undefined]);
+  });
   private readonly refresh = signal(0);
   private readonly selected = signal<Choice | null>(null);
   protected readonly options = computed(() => {
@@ -90,35 +108,31 @@ export class CatalogueChoice {
       this.loading.set(true);
       this.error.set(null);
       let current = true;
-      const timer = setTimeout(async () => {
-        try {
-          const page = await this.api.choices(kind, query, cursor);
-          if (!current) return;
-          this.items.set(page.items.filter(item => item.id !== excluded && this.choiceLabel(item)));
-          this.next.set(page.next);
-        } catch (error: unknown) {
-          if (current) { this.items.set([]); this.error.set(administrationError(error)); }
-        } finally {
-          if (current) this.loading.set(false);
-        }
-      }, 140);
-      onCleanup(() => { current = false; clearTimeout(timer); });
+      onCleanup(() => { current = false; });
+      void this.api.choices(kind, query, cursor).then(page => {
+        if (!current) return;
+        this.items.set(page.items.filter(item => item.id !== excluded && this.choiceLabel(item)));
+        this.next.set(page.next);
+      }).catch((error: unknown) => {
+        if (current) { this.items.set([]); this.error.set(administrationError(error)); }
+      }).finally(() => {
+        if (current) this.loading.set(false);
+      });
     });
   }
 
-  protected search(text: string, event?: Event): void {
-    if (event instanceof InputEvent && event.isComposing) return;
-    this.query.set(text);
-    this.cursors.set([undefined]);
-  }
-
   protected choiceLabel(item: Choice): string {
-    return 'label' in item ? item.label : this.api.translated(item.labels);
+    if ('label' in item) return item.label;
+    return [this.api.translated(item.labels), item.sku].filter(Boolean).join(' · ');
   }
 
-  protected choose(id: string): void {
+  protected choose(id: string, searchPanel: HTMLDetailsElement, select?: HTMLSelectElement): void {
     this.selected.set(this.items().find(item => item.id === id) ?? null);
     this.valueChange.emit(id);
+    if (this.compactSearch() && searchPanel.open) {
+      searchPanel.open = false;
+      select?.focus();
+    }
   }
 
   protected navigate(forward: boolean): void {

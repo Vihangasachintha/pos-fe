@@ -1,0 +1,73 @@
+<section class="panel admin-panel" [attr.aria-label]="labels().stockReceipt">
+  @if (!configuration.ready()) {
+    <p role="status">{{ labels().checking }}</p>
+    <superpos-administration-feedback [error]="configuration.error()"/>
+  } @else if (receipt(); as record) {
+    <h2 class="receipt-section-title">{{ labels().receiptDetails }}</h2>
+    <dl class="receipt-facts">
+      <div><dt>{{ labels().receiptIdentifier }}</dt><dd class="receipt-identifier"><bdi>{{ record.id }}</bdi></dd></div>
+      <div><dt>{{ labels().receiptType }}</dt><dd>{{ record.kind === 'opening' ? labels().openingStock : labels().supplierReceipt }}</dd></div>
+      @if (record.verification_reference) {
+        <div><dt>{{ labels().verificationReference }}</dt><dd><bdi>{{ record.verification_reference }}</bdi></dd></div>
+      }
+      @if (configuration.show('supplier') && record.supplier_name) {
+        <div><dt>{{ configuration.label('supplier') }}</dt><dd><bdi>{{ record.supplier_name }}</bdi></dd></div>
+      }
+      @if (configuration.show('supplier_invoice_number') && record.supplier_invoice_number) {
+        <div><dt>{{ configuration.label('supplier_invoice_number') }}</dt><dd><bdi>{{ record.supplier_invoice_number }}</bdi></dd></div>
+      }
+      @if (configuration.show('supplier_billing_date') && record.supplier_billing_date) {
+        <div><dt>{{ configuration.label('supplier_billing_date') }}</dt><dd><time [attr.datetime]="record.supplier_billing_date">{{ record.supplier_billing_date }}</time></dd></div>
+      }
+      @if (configuration.show('received_at') && record.received_at) {
+        <div><dt>{{ configuration.label('received_at') }}</dt><dd><time [attr.datetime]="record.received_at">{{ preferences.formatTradeInstant(record.received_at) }}</time></dd></div>
+      }
+    </dl>
+    @if (record.rows.length) {
+      <div class="receipt-batches">
+        <h2 class="receipt-section-title" id="receipt-batches-title">{{ labels().receiptBatches }}</h2>
+        <div class="table-region" role="region" tabindex="0" aria-labelledby="receipt-batches-title">
+          <table class="admin-table receipt-table">
+            <thead><tr>
+              @if (configuration.show('product_name')) { <th scope="col">{{ configuration.label('product_name') }}</th> }
+              @if (configuration.show('batch_number')) { <th scope="col">{{ configuration.label('batch_number') }}</th> }
+              @if (configuration.show('expiry_date')) { <th scope="col">{{ configuration.label('expiry_date') }}</th> }
+              @if (configuration.show('received_quantity')) { <th scope="col" class="numeric">{{ configuration.label('received_quantity') }}</th> }
+              @if (configuration.show('unit_purchase_cost')) { <th scope="col" class="numeric">{{ configuration.label('unit_purchase_cost') }}</th> }
+              @if (configuration.show('storage_location')) { <th scope="col">{{ configuration.label('storage_location') }}</th> }
+              @if (configuration.show('stock_condition')) { <th scope="col">{{ configuration.label('stock_condition') }}</th> }
+            </tr></thead>
+            <tbody>
+              @for (row of record.rows; track row.batch_id) {
+                <tr>
+                  @if (configuration.show('product_name')) { <td><bdi>{{ catalogue.translated(row.product_name) || '—' }}</bdi></td> }
+                  @if (configuration.show('batch_number')) { <td><bdi>{{ row.batch_number || '—' }}</bdi></td> }
+                  @if (configuration.show('expiry_date')) { <td>{{ row.expiry_date || '—' }}</td> }
+                  @if (configuration.show('received_quantity')) {
+                    <td class="numeric"><bdi>{{ row.received_quantity ? quantity(row.received_quantity) : '—' }} @if (configuration.show('unit_of_measure') && row.unit_of_measure) { {{ labels()[row.unit_of_measure!] }} }</bdi></td>
+                  }
+                  @if (configuration.show('unit_purchase_cost')) { <td class="numeric"><bdi>{{ money(row.unit_purchase_cost) }}</bdi></td> }
+                  @if (configuration.show('storage_location')) {
+                    <td><bdi>{{ catalogue.translated(row.storage_location_labels) || row.storage_location_name || '—' }}</bdi></td>
+                  }
+                  @if (configuration.show('stock_condition')) { <td>{{ row.stock_condition ? labels()[row.stock_condition!] : '—' }}</td> }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  } @else if (error(); as failure) {
+    <superpos-administration-feedback [error]="failure"/>
+    @if (failure.code === 'unavailable') {
+      <button type="button" class="secondary" (click)="retry()">{{ labels().retry }}</button>
+    }
+  } @else { <p role="status">{{ labels().checking }}</p> }
+  <div class="actions admin-actions receipt-actions">
+    <a class="secondary catalogue-link" routerLink="/inventory/receipts">{{ labels().receiptHistory }}</a>
+    @if (configuration.show('storage_location')) {
+      <a class="secondary catalogue-link" routerLink="/inventory/locations">{{ labels().stockLocations }}</a>
+    }
+  </div>
+</section>

@@ -10,8 +10,9 @@
   @if (fields().length) {
     <label class="catalogue-label">
       <span>{{ labels().search }}</span>
-      <input type="search" #queryBox [value]="query()" maxlength="120"
-        (input)="search(queryBox.value, $event)" (compositionend)="search(queryBox.value)">
+      <input type="search" #queryBox [value]="searchInput.value()" maxlength="120"
+        (input)="searchInput.update(queryBox.value, $event)" (compositionstart)="searchInput.cancel()"
+        (compositionend)="searchInput.update(queryBox.value)">
     </label>
     @if (notice()) { <p class="hint" role="status">{{ notice() }}</p> }
     @if (listError(); as failure) {

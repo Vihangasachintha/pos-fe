@@ -19,6 +19,7 @@ async function signIn(page: Page, path: string): Promise<void> {
 
 test('T03 and T04 manage classifications and create, scan and edit a zero-stock SKU', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
+  await page.clock.install();
   await signIn(page, '/products/setup');
   const suffix = randomUUID().slice(0, 8);
   const name = 'Acceptance Cartons ' + suffix;
@@ -88,8 +89,33 @@ test('T03 and T04 manage classifications and create, scan and edit a zero-stock 
   await page.getByRole('link', { name: messages.en.backToProducts }).click();
 
   const search = page.locator('#product-search');
+  await expect(search).toBeVisible();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  const requests: string[] = [];
+  const recordSearch = (request: { url(): string }) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/v1/products' && url.searchParams.has('q')) {
+      requests.push(url.searchParams.get('q') ?? '');
+    }
+  };
+  page.on('request', recordSearch);
+  await search.fill('partial barcode');
+  await page.clock.runFor(250);
+  expect(requests).toHaveLength(0);
+  await search.fill('');
   await search.pressSequentially(barcode);
   await search.press('Enter');
+  await page.clock.runFor(499);
+  expect(requests).toHaveLength(0);
+  const filtered = page.waitForRequest(request => {
+    const url = new URL(request.url());
+    return url.pathname === '/api/v1/products' && url.searchParams.get('q') === barcode;
+  }, { timeout: 5000 });
+  await page.clock.runFor(25);
+  await filtered;
+  expect(requests).toEqual([barcode]);
+  page.off('request', recordSearch);
+  await page.clock.resume();
   const row = page.getByRole('row').filter({ hasText: barcode });
   await language.selectOption('si');
   await expect(row).toContainText(brandSinhala);
@@ -101,8 +127,25 @@ test('T03 and T04 manage classifications and create, scan and edit a zero-stock 
   await expect(row.getByRole('cell', { name: 'LKR 315.00', exact: true })).toHaveCSS('white-space', 'nowrap');
   await expect(row).toContainText(messages.en.out);
   await expect(row.getByRole('cell', { name: '0', exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 800 });
   await row.getByRole('button', { name: messages.en.viewProduct }).click();
-  await expect(page.getByRole('dialog').getByText(first, { exact: true })).toBeVisible();
+  const productDetail = page.getByRole('dialog', { name: messages.en.viewProduct });
+  await expect(productDetail.getByText(first, { exact: true })).toBeVisible();
+  const productPanel = productDetail.locator('.admin-panel');
+  const editProduct = productDetail.getByRole('link', { name: messages.en.editProduct });
+  for (const width of [1440, 1045]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 800 : 611 });
+    await expect.poll(async () => (await productPanel.boundingBox())?.width ?? 0).toBeGreaterThan(width * 0.94);
+    await expect.poll(() => productDetail.evaluate(dialog => dialog.scrollHeight <= dialog.clientHeight)).toBe(true);
+    await expect(editProduct).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath(`product-detail-${width}.png`) });
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect.poll(() => productDetail.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  await expect.poll(() => productPanel.evaluate(panel => panel.scrollHeight <= panel.clientHeight)).toBe(true);
+  await editProduct.scrollIntoViewIfNeeded();
+  await expect(editProduct).toBeInViewport();
+  await page.setViewportSize({ width: 1440, height: 800 });
   await page.keyboard.press('Escape');
   await expect(row.getByRole('button', { name: messages.en.viewProduct })).toBeFocused();
 

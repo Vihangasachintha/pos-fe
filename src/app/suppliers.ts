@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Administration, administrationError, AdministrationError, Configuration, Supplier, SupplierCreate, SupplierPage, SupplierPatch, SupplierQuery } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
 import { Preferences } from './preferences';
+import { createSearchInput } from './search-input';
 
 const editorFields = [
   { key: 'supplier_name', max: 120, type: 'text' },
@@ -46,6 +47,10 @@ export class Suppliers {
   protected readonly fields = computed(() => editorFields.filter(({ key }) => this.configuration.show(flag(key))));
   protected readonly canCreate = computed(() => this.configuration.show('supplier_name') || this.configuration.show('company_name'));
   protected readonly query = signal('');
+  protected readonly searchInput = createSearchInput(value => {
+    this.query.set(value);
+    this.cursors.set([null]);
+  });
   protected readonly status = signal<NonNullable<SupplierQuery['status']> | ''>('');
   protected readonly cursors = signal<(string | null)[]>([null]);
   protected readonly page = signal<SupplierPage | null>(null);
@@ -86,6 +91,7 @@ export class Suppliers {
       const available = this.searchFields().join();
       if (available !== this.lastSearchFields) {
         this.lastSearchFields = available;
+        this.searchInput.reset();
         this.query.set('');
         this.cursors.set([null]);
       }
@@ -101,17 +107,14 @@ export class Suppliers {
       this.loading.set(true);
       this.listError.set(null);
       let current = true;
-      const timeout = setTimeout(async () => {
-        try {
-          const page = await this.api.suppliers(query);
-          if (current) this.page.set(page);
-        } catch (error: unknown) {
-          if (current) this.listError.set(administrationError(error));
-        } finally {
-          if (current) this.loading.set(false);
-        }
-      }, 180);
-      onCleanup(() => { current = false; clearTimeout(timeout); });
+      onCleanup(() => { current = false; });
+      void this.api.suppliers(query).then(page => {
+        if (current) this.page.set(page);
+      }).catch((error: unknown) => {
+        if (current) this.listError.set(administrationError(error));
+      }).finally(() => {
+        if (current) this.loading.set(false);
+      });
     });
 
     let previousFields: string | undefined;
@@ -126,11 +129,6 @@ export class Suppliers {
 
   protected label(key: EditorKey | typeof columns[number]): string {
     return this.configuration.label(key === 'notes' ? flag(key) : key);
-  }
-
-  protected search(value: string): void {
-    this.query.set(value);
-    this.cursors.set([null]);
   }
 
   protected setStatus(value: string): void {

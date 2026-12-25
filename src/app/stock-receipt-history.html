@@ -1,0 +1,71 @@
+<section class="panel admin-panel" [attr.aria-label]="labels().receiptHistory">
+  @if (!configuration.ready()) {
+    @if (configuration.error(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button class="secondary" type="button" (click)="configuration.refresh()">{{ labels().retry }}</button>
+    } @else {
+      <p role="status">{{ labels().checking }}</p>
+    }
+  } @else {
+    <div class="admin-heading">
+      <label class="catalogue-label">
+        <span>{{ labels().receiptHistorySearch }}</span>
+        <input type="search" maxlength="120" #receiptSearch [value]="searchInput.value()"
+          (input)="searchInput.update(receiptSearch.value, $event)" (compositionstart)="searchInput.cancel()"
+          (compositionend)="searchInput.update(receiptSearch.value)">
+      </label>
+      <a class="primary catalogue-link" routerLink="/inventory/receive">{{ labels().receiveStock }}</a>
+    </div>
+    @if (loading()) {
+      <p role="status">{{ labels().checking }}</p>
+    } @else if (error(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button class="secondary" type="button" (click)="reload()">{{ labels().retry }}</button>
+    } @else if (receipts().length) {
+      <div class="table-region" role="region" tabindex="0" [attr.aria-label]="labels().receiptHistory">
+        <table class="admin-table history-table">
+          <thead><tr>
+            <th scope="col">{{ labels().receiptIdentifier }}</th>
+            <th scope="col">{{ labels().receiptType }}</th>
+            @if (configuration.show('supplier')) { <th scope="col">{{ configuration.label('supplier') }}</th> }
+            @if (configuration.show('supplier_invoice_number')) { <th scope="col">{{ configuration.label('supplier_invoice_number') }}</th> }
+            @if (configuration.show('supplier_billing_date')) { <th scope="col">{{ configuration.label('supplier_billing_date') }}</th> }
+            @if (configuration.show('received_at')) { <th scope="col">{{ labels().receivedColombo }}</th> }
+            <th scope="col" class="numeric">{{ labels().receiptBatchList }}</th>
+          </tr></thead>
+          <tbody>
+            @for (receipt of receipts(); track receipt.id) {
+              <tr>
+                <td class="receipt-link"><a [routerLink]="['/inventory/receipts', receipt.id]"><bdi>{{ receipt.id }}</bdi></a></td>
+                <td class="receipt-kind">{{ receipt.kind === 'opening' ? labels().openingStock : labels().supplierReceipt }}</td>
+                @if (configuration.show('supplier')) { <td><bdi>{{ receipt.supplier_name || '—' }}</bdi></td> }
+                @if (configuration.show('supplier_invoice_number')) { <td><bdi>{{ receipt.supplier_invoice_number || '—' }}</bdi></td> }
+                @if (configuration.show('supplier_billing_date')) {
+                  <td>
+                    @if (receipt.supplier_billing_date; as date) { <time [attr.datetime]="date">{{ date }}</time> }
+                    @else { — }
+                  </td>
+                }
+                @if (configuration.show('received_at')) {
+                  <td>
+                    @if (receipt.received_at; as instant) { <time [attr.datetime]="instant">{{ preferences.formatTradeInstant(instant) }}</time> }
+                    @else { — }
+                  </td>
+                }
+                <td class="numeric">{{ receipt.batch_count }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p role="status">{{ query() ? labels().receiptHistoryNoMatches : labels().receiptHistoryEmpty }}</p>
+    }
+    @if (next() || cursors().length > 1) {
+      <div class="actions admin-actions history-pagination">
+        <button class="secondary" type="button" [disabled]="loading() || cursors().length === 1" (click)="page(false)">{{ labels().previousPage }}</button>
+        <button class="secondary" type="button" [disabled]="loading() || !next()" (click)="page(true)">{{ labels().nextPage }}</button>
+      </div>
+    }
+  }
+</section>

@@ -16,8 +16,9 @@
       @if (searchKeys().length) {
         <label>
           <span>{{ labels().productSearch }}</span>
-          <input type="search" id="product-search" #query [value]="filter().q ?? ''" maxlength="120"
-            (input)="search(query.value, $event)" (compositionend)="search(query.value)" (keydown.enter)="search(query.value)">
+          <input type="search" id="product-search" #query [value]="searchInput.value()" maxlength="120"
+            (input)="searchInput.update(query.value, $event)" (compositionstart)="searchInput.cancel()"
+            (compositionend)="searchInput.update(query.value)" (keydown.enter)="searchInput.update(query.value, $event)">
           <small>
             @for (key of searchKeys(); track key; let last = $last) {
               {{ configuration.label(key) }}{{ last ? '' : ' · ' }}
@@ -101,26 +102,39 @@
       }
     </div>
   </section>
-  <dialog #detailDialog class="panel admin-dialog" aria-labelledby="product-detail-title" (close)="detailId.set('')">
-    <div class="admin-heading">
-      <h2 id="product-detail-title">{{ labels().viewProduct }}</h2>
-      <button class="secondary" type="button" autofocus (click)="detailDialog.close()">{{ labels().close }}</button>
-    </div>
-    @if (detailError(); as failure) {
-      <superpos-administration-feedback [error]="failure"/>
-      <button class="secondary" type="button" (click)="retry(true)">{{ labels().retry }}</button>
-    } @else if (detail(); as item) {
-      @if (configuration.show('product_image') && item.image_url) {
-        <img class="product-photo" [src]="item.image_url" [alt]="configuration.label('product_image')">
-      }
-      <dl class="supplier-details">
-        @for (key of details(); track key) {
-          <div><dt>{{ configuration.label(key) }}</dt><dd><bdi>{{ value(item, key) }}</bdi></dd></div>
+  <dialog #detailDialog class="admin-dialog product-dialog" aria-labelledby="product-detail-title" (close)="detailId.set('')">
+    <div class="panel admin-panel">
+      <div class="admin-heading">
+        <h2 id="product-detail-title">{{ labels().viewProduct }}</h2>
+        <button class="secondary" type="button" autofocus (click)="detailDialog.close()">{{ labels().close }}</button>
+      </div>
+      @if (detailError(); as failure) {
+        <superpos-administration-feedback [error]="failure"/>
+        <button class="secondary" type="button" (click)="retry(true)">{{ labels().retry }}</button>
+      } @else if (detail(); as item) {
+        <div class="product-detail-summary">
+          @if (configuration.show('product_image') && item.image_url) {
+            <img class="product-photo" [src]="item.image_url" [alt]="configuration.label('product_image')">
+          }
+          <dl class="supplier-details product-detail-fields">
+            @for (key of details(); track key) {
+              <div><dt>{{ configuration.label(key) }}</dt><dd><bdi>{{ value(item, key) }}</bdi></dd></div>
+            }
+          </dl>
+        </div>
+        @if (descriptions().length) {
+          <dl class="supplier-details product-detail-descriptions">
+            @for (key of descriptions(); track key) {
+              <div><dt>{{ configuration.label(key) }}</dt><dd><bdi>{{ value(item, key) }}</bdi></dd></div>
+            }
+          </dl>
         }
-      </dl>
-      <a class="primary catalogue-link" [routerLink]="['/products', item.id, 'edit']" (click)="detailDialog.close()">{{ labels().editProduct }}</a>
-    } @else {
-      <p role="status">{{ labels().checking }}</p>
-    }
+        <div class="actions product-detail-actions">
+          <a class="primary catalogue-link" [routerLink]="['/products', item.id, 'edit']" (click)="detailDialog.close()">{{ labels().editProduct }}</a>
+        </div>
+      } @else {
+        <p role="status">{{ labels().checking }}</p>
+      }
+    </div>
   </dialog>
 }

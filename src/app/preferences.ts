@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import messages from './messages.json';
 import administrationMessages from './administration-messages.json';
 import catalogueMessages from './catalogue-messages.json';
+import receivingMessages from './receiving-messages.json';
 import type { components } from './identity.generated';
 
 export type Language = components['schemas']['Profile']['preferred_language'];
@@ -42,12 +43,17 @@ export class Preferences {
     return policy && !policy.options.includes(selected) ? policy.fallback : selected;
   });
   readonly theme = this.selectedTheme.asReadonly();
+  private readonly tradeDateTime = computed(() => new Intl.DateTimeFormat(
+    { en: 'en-LK', si: 'si-LK', ta: 'ta-LK' }[this.language()],
+    { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo' },
+  ));
   readonly availableLanguages = computed(() => {
     const policy = this.configuration();
     return languages.filter(language => !policy || policy.options.includes(language.value));
   });
   readonly labels = computed(() => ({
     ...messages[this.language()], ...administrationMessages[this.language()], ...catalogueMessages[this.language()],
+    ...receivingMessages[this.language()],
   }));
 
   constructor() {
@@ -74,5 +80,9 @@ export class Preferences {
     this.selectedTheme.set(value);
     this.document.documentElement.dataset['theme'] = value;
     persist('superpos.theme', value);
+  }
+
+  formatTradeInstant(value: string): string {
+    return this.tradeDateTime().format(new Date(value));
   }
 }

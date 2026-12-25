@@ -4,6 +4,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { Administration, administrationError, Configuration } from './administration';
 import type { components, operations } from './catalogue.generated';
 import { Preferences } from './preferences';
+import { ReceivingApi, stockLocationLabels } from './receiving-api';
 import { Session } from './session';
 
 type Schemas = components['schemas'];
@@ -14,9 +15,9 @@ export type ProductPage = Schemas['ProductPage'];
 export type PriceInput = Schemas['PriceInput'];
 export type Classification = Schemas['Classification'];
 export type Directory = 'categories' | 'brands';
-export type ChoiceKind = Directory | 'suppliers';
+export type ChoiceKind = Directory | 'suppliers' | 'products' | 'stockLocations';
 export type Reassignment = Schemas['Reassignment'];
-export type Choice = { id: string; label: string } | { id: string; labels: Schemas['Labels'] };
+export type Choice = { id: string; label: string } | { id: string; labels: Schemas['Labels']; sku?: string };
 
 const options = { timeout: 12000 } as const;
 
@@ -27,6 +28,7 @@ export class CatalogueApi {
   private readonly administration = inject(Administration);
   private readonly configuration = inject(Configuration);
   private readonly preferences = inject(Preferences);
+  private readonly receiving = inject(ReceivingApi);
 
   translated(value?: Schemas['Labels']): string {
     return value?.[this.preferences.language()] ||
@@ -79,7 +81,22 @@ export class CatalogueApi {
     return this.request(this.http.get<Schemas['ClassificationPage']>(this.url(kind), { ...options, params }));
   }
 
-  async choices(kind: ChoiceKind, q: string, cursor?: string) {
+  async choices(kind: ChoiceKind, q: string, cursor?: string): Promise<{ items: Choice[]; next: string | null }> {
+    const query = cursor ? { q, cursor } : { q };
+    if (kind === 'products') {
+      const result = await this.products(query);
+      return {
+        items: result.items.map(item => ({ id: item.id, labels: item.product_name ?? {}, sku: item.sku })),
+        next: result.next_cursor,
+      };
+    }
+    if (kind === 'stockLocations') {
+      const result = await this.receiving.stockLocations({ ...query, active: true });
+      return {
+        items: result.items.map(item => ({ id: item.id, labels: stockLocationLabels(item) })),
+        next: result.next_cursor,
+      };
+    }
     if (kind !== 'suppliers') {
       const result = await this.directory(kind, q, cursor);
       return {
@@ -87,7 +104,7 @@ export class CatalogueApi {
         next: result.next_cursor,
       };
     }
-    const suppliers = await this.administration.lookupSuppliers(cursor ? { q, cursor } : { q });
+    const suppliers = await this.administration.lookupSuppliers(query);
     return {
       items: suppliers.items.map(item => ({ id: item.id, label: item.company_name || item.supplier_name || '' })),
       next: suppliers.next_cursor,
@@ -127,7 +144,11 @@ export class CatalogueApi {
 export function moneyDisplay(value?: string): string {
   if (value === undefined) return '—';
   const [whole = '0', fraction = ''] = value.split('.');
-  return 'LKR ' + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fraction.padEnd(2, '0');
+  return 'LKR ' + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fraction.replace(/0+$/, '').padEnd(2, '0');
+}
+
+export function quantityDisplay(value: string): string {
+  return value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
 }
 
 export const categoryKeys = ['category_name_english', 'category_name_sinhala', 'category_name_tamil'] as const;

@@ -1,5 +1,4 @@
 import { Component, inject, input } from '@angular/core';
-import type { AdministrationError } from './administration';
 import { Preferences } from './preferences';
 
 @Component({
@@ -7,7 +6,7 @@ import { Preferences } from './preferences';
   template: `
     @if (error(); as details) {
       <p class="feedback error" role="alert">
-        {{ labels()[details.code] || labels().unavailable }}
+        {{ message(details.code) }}
         @if (details.request_id) {
           <small>{{ labels().requestId }} <bdi>{{ details.request_id }}</bdi></small>
         }
@@ -16,6 +15,11 @@ import { Preferences } from './preferences';
   `,
 })
 export class AdministrationFeedback {
-  readonly error = input<AdministrationError | null>(null);
+  readonly error = input<{ code: string; request_id: string } | null>(null);
   protected readonly labels = inject(Preferences).labels;
+
+  protected message(code: string): string {
+    const labels: Record<string, string> = this.labels();
+    return Object.hasOwn(labels, code) ? labels[code] ?? this.labels().unavailable : this.labels().unavailable;
+  }
 }

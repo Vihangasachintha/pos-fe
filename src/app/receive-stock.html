@@ -1,0 +1,181 @@
+<section class="receiving" [attr.aria-label]="labels().receiveStock">
+  @if (errorSummary(); as issue) {
+    <div class="panel receiving-status"><superpos-administration-feedback [error]="issue"/></div>
+  }
+  @if (completed(); as id) {
+    <div class="panel receiving-status">
+      <p role="status">{{ labels().receiptPosted }}</p>
+      <a [routerLink]="['/inventory', 'receipts', id]">{{ labels().stockReceipt }}</a>
+    </div>
+  } @else if (pending() && !busy()) {
+    <div class="panel receiving-status">
+      <p role="status">{{ labels().receiptOutcomeUnknown }}</p>
+      <button class="primary" type="button" (click)="submit()">{{ labels().retryReceipt }}</button>
+    </div>
+  } @else if (!config.ready()) {
+    <div class="panel receiving-status">
+      @if (config.error()) {
+        <button class="secondary" type="button" (click)="config.refresh()">{{ labels().retry }}</button>
+      } @else {
+        <p role="status">{{ labels().checking }}</p>
+      }
+    </div>
+  } @else {
+    <form class="receiving-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+      <section class="panel receipt-panel" aria-labelledby="receipt-details-heading">
+        <h2 id="receipt-details-heading">{{ labels().receiptDetails }}</h2>
+        <fieldset class="receipt-fields" [disabled]="busy()">
+          <label class="receipt-type">
+            <span>{{ labels().receiptType }}</span>
+            <select #kind [value]="opening() ? 'opening' : 'purchase'" (change)="setKind(kind.value)">
+              <option value="purchase" [selected]="!opening()">{{ labels().supplierReceipt }}</option>
+              <option value="opening" [selected]="opening()">{{ labels().openingStock }}</option>
+            </select>
+          </label>
+          @if (opening()) {
+            @let issue = fieldError('verification_reference');
+            <div class="receipt-supplier">
+              <label>
+                <span>{{ labels().verificationReference }}</span>
+                <input [id]="fieldId('verification_reference')" formControlName="verification_reference" maxlength="120" required
+                  [attr.aria-invalid]="!!issue || null"
+                  [attr.aria-describedby]="issue ? 'receive-verification_reference-error' : 'receive-opening-hint'"
+                  (input)="clearFieldError('verification_reference')">
+              </label>
+              @if (issue) { <small class="receipt-error" id="receive-verification_reference-error" role="alert">{{ issue }}</small> }
+            </div>
+          } @else if (config.show('supplier')) {
+            @let issue = fieldError('supplier');
+            <div class="receipt-supplier">
+              <superpos-catalogue-choice kind="suppliers" controlId="receive-supplier" feedbackId="receive-supplier-error"
+                [label]="labels().actualSupplier" [value]="form.controls.supplier.value" [invalid]="!!issue"
+                [disabled]="busy()" [compactSearch]="true"
+                (valueChange)="form.controls.supplier.setValue($event); clearFieldError('supplier')"/>
+              @if (issue) { <small class="receipt-error" id="receive-supplier-error" role="alert">{{ issue }}</small> }
+            </div>
+          }
+          @for (key of deliveryFields; track key) {
+            @if (config.show(key) && (!opening() || key === 'received_at')) {
+              @let issue = fieldError(key);
+              @let id = fieldId(key);
+              <div class="receipt-meta">
+                <label>
+                  <span>{{ key === 'received_at' ? labels().receivedColombo : config.label(key) }}</span>
+                  <input [id]="id" [type]="inputType(key)" [formControlName]="key" maxlength="120"
+                    [attr.aria-invalid]="!!issue || null" [attr.aria-describedby]="issue ? id + '-error' : null"
+                    (input)="clearFieldError(key)">
+                </label>
+                @if (issue) { <small class="receipt-error" [id]="id + '-error'" role="alert">{{ issue }}</small> }
+              </div>
+            }
+          }
+          @if (opening()) { <p class="receipt-hint" id="receive-opening-hint">{{ labels().openingVerificationHint }}</p> }
+        </fieldset>
+      </section>
+
+      <section class="panel receipt-panel" aria-labelledby="receipt-batches-heading">
+        <div class="receipt-section-header">
+          <h2 id="receipt-batches-heading">{{ labels().receiptBatchList }}</h2>
+          <button class="secondary" type="button" [disabled]="busy() || products.length >= 50" (click)="addRow()">
+            {{ labels().addReceiptBatch }}
+          </button>
+        </div>
+        <div formArrayName="rows" class="receipt-rows">
+          @for (item of products.controls; track item; let i = $index) {
+            <fieldset class="receipt-fields receipt-row" [formGroupName]="i" [disabled]="busy()">
+              <legend>{{ labels().receiptBatch }} {{ i + 1 }}</legend>
+              @if (config.show('product_name')) {
+                @let issue = fieldError('product_name', i);
+                @let id = fieldId('product_name', i);
+                <div class="receipt-product">
+                  <superpos-catalogue-choice kind="products" [controlId]="id" [feedbackId]="id + '-error'"
+                    [label]="config.label('product_name')" [value]="item.controls.product_id.value"
+                    [currentLabel]="item.controls.product_id.value === initialID ? initialLabel() : ''"
+                    [invalid]="!!issue" [disabled]="busy()" [compactSearch]="true"
+                    (valueChange)="item.controls.product_id.setValue($event); clearFieldError('product_name', i)"/>
+                  @if (issue) { <small class="receipt-error" [id]="id + '-error'" role="alert">{{ issue }}</small> }
+                </div>
+              }
+              @for (key of quantityFields; track key) {
+                @if (config.show(key)) {
+                  @let issue = fieldError(key, i);
+                  @let id = fieldId(key, i);
+                  <div class="receipt-number">
+                    <label>
+                      <span>{{ config.label(key) }}</span>
+                      <input [id]="id" [formControlName]="key" inputmode="decimal" maxlength="19" required
+                        [attr.aria-invalid]="!!issue || null" [attr.aria-describedby]="issue ? id + '-error' : null"
+                        (input)="clearFieldError(key, i)">
+                    </label>
+                    @if (issue) { <small class="receipt-error" [id]="id + '-error'" role="alert">{{ issue }}</small> }
+                  </div>
+                }
+              }
+              @for (key of lotFields; track key) {
+                @if (config.show(key)) {
+                  @let issue = fieldError(key, i);
+                  @let id = fieldId(key, i);
+                  <div class="receipt-number">
+                    <label>
+                      <span>{{ config.label(key) }}</span>
+                      <input [id]="id" [type]="inputType(key)" [formControlName]="key" maxlength="120"
+                        [attr.aria-invalid]="!!issue || null" [attr.aria-describedby]="issue ? id + '-error' : null"
+                        (input)="clearFieldError(key, i)">
+                    </label>
+                    @if (issue) { <small class="receipt-error" [id]="id + '-error'" role="alert">{{ issue }}</small> }
+                  </div>
+                }
+              }
+              @if (config.show('storage_location')) {
+                @let issue = fieldError('storage_location', i);
+                @let id = fieldId('storage_location', i);
+                <div [class.receipt-product]="!opening()" [class.receipt-number]="opening()">
+                  <superpos-catalogue-choice kind="stockLocations" [controlId]="id" [feedbackId]="id + '-error'"
+                    empty="defaultStockLocation" [label]="config.label('storage_location')"
+                    [value]="item.controls.storage_location_id.value" [invalid]="!!issue" [disabled]="busy()" [compactSearch]="true"
+                    (valueChange)="item.controls.storage_location_id.setValue($event); clearFieldError('storage_location', i)"/>
+                  @if (issue) { <small class="receipt-error" [id]="id + '-error'" role="alert">{{ issue }}</small> }
+                </div>
+              }
+              @if (opening() && config.show('stock_condition')) {
+                @let issue = fieldError('stock_condition', i);
+                @let id = fieldId('stock_condition', i);
+                <div class="receipt-number">
+                  <label>
+                    <span>{{ config.label('stock_condition') }}</span>
+                    <select [id]="id" formControlName="stock_condition" (change)="clearFieldError('stock_condition', i)"
+                      [attr.aria-invalid]="!!issue || null" [attr.aria-describedby]="issue ? id + '-error' : null">
+                      <option value="saleable">{{ labels().saleable }}</option>
+                      <option value="held">{{ labels().held }}</option>
+                      <option value="damaged">{{ labels().damaged }}</option>
+                    </select>
+                  </label>
+                  @if (issue) { <small class="receipt-error" [id]="id + '-error'" role="alert">{{ issue }}</small> }
+                </div>
+              }
+              @if (products.length > 1) {
+                <div class="receipt-row-action">
+                  <button class="secondary" type="button" (click)="removeRow(i)">{{ labels().removeReceiptBatch }}</button>
+                </div>
+              }
+            </fieldset>
+          }
+        </div>
+      </section>
+
+      <div class="panel receipt-actions">
+        @if (!requiredVisible()) {
+          <p>{{ labels().receiptFieldsHidden }} <a routerLink="/settings/fields">{{ labels().fieldSettings }}</a></p>
+        }
+        @if (error(); as issue) {
+          @if (issue.request_id && !errorSummary()) {
+            <small>{{ labels().requestId }} <bdi>{{ issue.request_id }}</bdi></small>
+          }
+        }
+        <button class="primary" type="submit" [disabled]="busy() || !requiredVisible()">
+          {{ busy() ? labels().postingReceipt : labels().postReceipt }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

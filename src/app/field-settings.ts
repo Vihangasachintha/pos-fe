@@ -3,6 +3,7 @@ import { Administration, administrationError, AdministrationError, Configuration
 import { AdministrationFeedback } from './administration-feedback';
 import { LanguageSettings } from './language-settings';
 import { Preferences } from './preferences';
+import { createSearchInput } from './search-input';
 
 @Component({
   selector: 'superpos-field-settings',
@@ -16,7 +17,8 @@ export class FieldSettings {
   protected readonly labels = this.preferences.labels;
   protected readonly baseline = signal<Fields | null>(null);
   protected readonly edits = signal<Record<string, boolean>>({});
-  protected readonly search = signal('');
+  private readonly search = signal('');
+  protected readonly searchInput = createSearchInput(value => this.search.set(value));
   protected readonly group = signal('');
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);

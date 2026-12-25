@@ -46,9 +46,21 @@ async function verifyFit(page: Page, width: number): Promise<void> {
 
 test('T02 and T17 compare two settings revisions, retain a draft, and restore location visibility', async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
+  await page.clock.install();
   await enter(page, '/settings/fields');
   const first = page.locator('#registry-heading').locator('..').locator('..');
-  await expect(first.locator('input[role=switch]')).toHaveCount(170);
+  const switches = first.locator('input[role=switch]');
+  await expect(switches).toHaveCount(170);
+  const fieldSearch = page.getByRole('searchbox', { name: messages.en.searchFields });
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await fieldSearch.fill('supplier_notes');
+  await page.clock.runFor(499);
+  await expect(switches).toHaveCount(170);
+  await page.clock.runFor(25);
+  await expect(switches).toHaveCount(1);
+  await page.clock.resume();
+  await fieldSearch.fill('');
+  await expect(switches).toHaveCount(170);
   const secondContext = await browser.newContext({ baseURL });
   const secondPage = await secondContext.newPage();
 

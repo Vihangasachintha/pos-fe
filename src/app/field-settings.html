@@ -54,7 +54,9 @@
       <div class="field-pair admin-filters">
         <label>
           <span>{{ labels().searchFields }}</span>
-          <input type="search" #fieldSearch [value]="search()" (input)="search.set(fieldSearch.value)">
+          <input type="search" #fieldSearch [value]="searchInput.value()"
+            (input)="searchInput.update(fieldSearch.value, $event)" (compositionstart)="searchInput.cancel()"
+            (compositionend)="searchInput.update(fieldSearch.value)">
         </label>
         <label>
           <span>{{ labels().fieldGroup }}</span>
