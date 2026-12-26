@@ -35,9 +35,29 @@ export interface paths {
         put?: never;
         /**
          * Record a later payment
-         * @description Bind authorization, original invoice, operation key and canonical payload. Apply confirmed value up to the outstanding amount under the invoice lock. Reuse the original result on authorized replay.
+         * @description Record a payment or resolve a pending external leg using the same method, reference and amount under a fresh operation key. Only confirmed legs count as paid. Pending legs reserve the amount until confirmed or definitively failed. Replay returns the original receipt.
          */
         post: operations["postSalePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post a numeric-ID sale through the legacy adapter
+         * @description Uses the same writer, session and operation key as P11. Requires a configured product ID crosswalk. Noncash submissions require a verified provider-qualified payment reference. The legacy body has no quote. Prices are resolved and locked on the server.
+         */
+        post: operations["postLegacySale"];
         delete?: never;
         options?: never;
         head?: never;
@@ -49,11 +69,23 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         SaleRequest: {
-            /** Format: uuid */
-            customer_id: string | null;
+            /**
+             * Format: uuid
+             * @description Omit or send null for a walk-in.
+             */
+            customer_id?: string | null;
             expected_grand_total: string;
+            /** @description Each product occurs once per request. Stock may allocate the line across several batches. */
             items: components["schemas"]["SaleItem"][];
             payments: components["schemas"]["Payment"][];
+            /** @description Defaults to 0.00 when omitted. */
+            invoice_discount?: string;
+            /** @description Optional member discount applied after the invoice discount. A customer is required for a nonzero value. Defaults to 0.00 when omitted. */
+            loyalty_discount?: string;
+            /** @description Optional customer snapshot. A customer is required for a nonzero value. Defaults to 0 when omitted. */
+            loyalty_points_earned?: number;
+            /** @description Optional customer snapshot. A customer is required for a nonzero value. Defaults to 0 when omitted. */
+            loyalty_points_redeemed?: number;
         };
         SaleItem: {
             /** Format: uuid */
@@ -65,12 +97,22 @@ export interface components {
             /** @enum {string} */
             payment_method: "cash";
             payment_amount: string;
+            /**
+             * @description Defaults to confirmed when omitted.
+             * @enum {string}
+             */
+            payment_leg_status?: "confirmed";
         } | {
             /** @enum {string} */
-            payment_method: "card" | "qr";
+            payment_method: "card" | "qr" | "bank_transfer";
             payment_amount: string;
-            /** @description Provider-qualified reference from verified external settlement evidence. */
+            /** @description Provider-qualified external outcome reference. Supply it after verifying evidence in the originating channel. */
             payment_reference: string;
+            /**
+             * @description Defaults to confirmed when omitted.
+             * @enum {string}
+             */
+            payment_leg_status?: "confirmed" | "pending";
         };
         SaleReceipt: {
             /** Format: uuid */
@@ -97,6 +139,8 @@ export interface components {
             payment_amount: string;
             outstanding_balance: string;
             payment_status: components["schemas"]["PaymentStatus"];
+            /** @enum {string} */
+            payment_leg_status: "confirmed" | "pending" | "failed";
         };
         /** @enum {string} */
         PaymentStatus: "unpaid" | "partial" | "paid";
@@ -104,6 +148,84 @@ export interface components {
             code: string;
             /** Format: uuid */
             request_id: string;
+            /** @description The affected input when the error identifies a field. */
+            field?: string;
+        };
+        CollectionPayment: {
+            /** @enum {string} */
+            payment_method: "cash";
+            payment_amount: string;
+            /**
+             * @description Defaults to confirmed when omitted.
+             * @enum {string}
+             */
+            payment_leg_status?: "confirmed";
+        } | {
+            /** @enum {string} */
+            payment_method: "card" | "qr" | "bank_transfer";
+            payment_amount: string;
+            /** @description Provider-qualified external outcome reference. Supply it after verifying evidence in the originating channel. */
+            payment_reference: string;
+            /**
+             * @description Defaults to confirmed when omitted.
+             * @enum {string}
+             */
+            payment_leg_status?: "confirmed" | "pending" | "failed";
+        };
+        LegacySaleRequest: {
+            /** @enum {string} */
+            payment_method: "cash" | "card" | "bank_transfer";
+            items: {
+                product_id: number;
+                quantity: number;
+            }[];
+            /** @description Defaults to 0.00 when omitted. */
+            discount_amount?: string;
+            /** @description Provider-qualified external outcome reference. Supply it after verifying evidence in the originating channel. */
+            payment_reference?: string;
+        };
+        LegacySaleItem: {
+            id: number;
+            sale_id: number;
+            product_id: number;
+            quantity: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            purchase_price: string;
+            selling_price: string;
+            line_total: string;
+            product: {
+                id: number;
+                name: string;
+                sku: string;
+                barcode: string | null;
+            };
+        };
+        LegacySaleReceipt: {
+            id: number;
+            invoice_number: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @enum {string} */
+            payment_method: "cash" | "card" | "bank_transfer";
+            subtotal: string;
+            discount_amount: string;
+            total_amount: string;
+            sale_items: components["schemas"]["LegacySaleItem"][];
+        };
+        LegacyError: {
+            code: string;
+            /** Format: uuid */
+            request_id: string;
+            /** @description The affected input when the error identifies a field. */
+            field?: string;
+            /** @enum {boolean} */
+            success: false;
+            message: string;
         };
     };
     responses: never;
@@ -354,7 +476,7 @@ export interface operations {
                  *       "payment_amount": "50.00"
                  *     }
                  */
-                "application/json": components["schemas"]["Payment"];
+                "application/json": components["schemas"]["CollectionPayment"];
             };
         };
         responses: {
@@ -371,7 +493,8 @@ export interface operations {
                      *       "transaction_id": "00000000-0000-4000-8000-000000000005",
                      *       "payment_amount": "50.00",
                      *       "outstanding_balance": "0.00",
-                     *       "payment_status": "paid"
+                     *       "payment_status": "paid",
+                     *       "payment_leg_status": "confirmed"
                      *     }
                      */
                     "application/json": components["schemas"]["PaymentReceipt"];
@@ -390,7 +513,8 @@ export interface operations {
                      *       "transaction_id": "00000000-0000-4000-8000-000000000005",
                      *       "payment_amount": "50.00",
                      *       "outstanding_balance": "0.00",
-                     *       "payment_status": "paid"
+                     *       "payment_status": "paid",
+                     *       "payment_leg_status": "confirmed"
                      *     }
                      */
                     "application/json": components["schemas"]["PaymentReceipt"];
@@ -500,6 +624,239 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postLegacySale: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Stable command identifier, distinct from the response trace identifier.
+                 * @example 00000000-0000-4000-8000-000000000040
+                 */
+                "Idempotency-Key": components["parameters"]["OperationKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "payment_method": "cash",
+                 *       "discount_amount": "70.00",
+                 *       "items": [
+                 *         {
+                 *           "product_id": 1,
+                 *           "quantity": 2
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["LegacySaleRequest"];
+            };
+        };
+        responses: {
+            /** @description Original committed result on identical authorized replay */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": 1,
+                     *       "invoice_number": "INV-0001",
+                     *       "created_at": "2026-12-20T10:00:00+05:30",
+                     *       "updated_at": "2026-12-20T10:00:00+05:30",
+                     *       "payment_method": "cash",
+                     *       "subtotal": "700.00",
+                     *       "discount_amount": "70.00",
+                     *       "total_amount": "630.00",
+                     *       "sale_items": [
+                     *         {
+                     *           "id": 1,
+                     *           "sale_id": 1,
+                     *           "product_id": 1,
+                     *           "quantity": 2,
+                     *           "created_at": "2026-12-20T10:00:00+05:30",
+                     *           "updated_at": "2026-12-20T10:00:00+05:30",
+                     *           "purchase_price": "80.00",
+                     *           "selling_price": "350.00",
+                     *           "line_total": "700.00",
+                     *           "product": {
+                     *             "id": 1,
+                     *             "name": "Original cartons",
+                     *             "sku": "000101",
+                     *             "barcode": "0000000000101"
+                     *           }
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacySaleReceipt"];
+                };
+            };
+            /** @description Committed sale */
+            201: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": 1,
+                     *       "invoice_number": "INV-0001",
+                     *       "created_at": "2026-12-20T10:00:00+05:30",
+                     *       "updated_at": "2026-12-20T10:00:00+05:30",
+                     *       "payment_method": "cash",
+                     *       "subtotal": "700.00",
+                     *       "discount_amount": "70.00",
+                     *       "total_amount": "630.00",
+                     *       "sale_items": [
+                     *         {
+                     *           "id": 1,
+                     *           "sale_id": 1,
+                     *           "product_id": 1,
+                     *           "quantity": 2,
+                     *           "created_at": "2026-12-20T10:00:00+05:30",
+                     *           "updated_at": "2026-12-20T10:00:00+05:30",
+                     *           "purchase_price": "80.00",
+                     *           "selling_price": "350.00",
+                     *           "line_total": "700.00",
+                     *           "product": {
+                     *             "id": 1,
+                     *             "name": "Original cartons",
+                     *             "sku": "000101",
+                     *             "barcode": "0000000000101"
+                     *           }
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacySaleReceipt"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "INVALID_REQUEST",
+                     *       "request_id": "00000000-0000-4000-8000-000000000010",
+                     *       "success": false,
+                     *       "message": "Bad Request"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacyError"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "AUTHENTICATION_REQUIRED",
+                     *       "request_id": "00000000-0000-4000-8000-000000000011",
+                     *       "success": false,
+                     *       "message": "Unauthorized"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacyError"];
+                };
+            };
+            /** @description Action denied */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "FORBIDDEN",
+                     *       "request_id": "00000000-0000-4000-8000-000000000012",
+                     *       "success": false,
+                     *       "message": "Forbidden"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacyError"];
+                };
+            };
+            /** @description Referenced object absent */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "RECORD_NOT_FOUND",
+                     *       "request_id": "00000000-0000-4000-8000-000000000013",
+                     *       "success": false,
+                     *       "message": "Not Found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacyError"];
+                };
+            };
+            /** @description Conflict with current data or original request */
+            409: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyError"];
+                };
+            };
+            /** @description Business validation failed */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "VALIDATION_FAILED",
+                     *       "request_id": "00000000-0000-4000-8000-000000000014",
+                     *       "success": false,
+                     *       "message": "Validation failed."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacyError"];
+                };
+            };
+            /** @description Temporarily unavailable or result uncertain; recover with the original key */
+            503: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "TEMPORARILY_UNAVAILABLE",
+                     *       "request_id": "00000000-0000-4000-8000-000000000015",
+                     *       "success": false,
+                     *       "message": "Service Unavailable"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LegacyError"];
                 };
             };
         };
