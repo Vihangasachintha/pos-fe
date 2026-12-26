@@ -7,6 +7,7 @@ import { administrationError, AdministrationError, Configuration } from './admin
 import { AdministrationFeedback } from './administration-feedback';
 import { CatalogueApi, classificationVisible, moneyDisplay, PriceInput, Product, ProductWrite } from './catalogue';
 import { CatalogueChoice } from './catalogue-choice';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 
 const textFields = [
@@ -40,7 +41,7 @@ function productValues(product: Product | null): Values {
 
 @Component({
   selector: 'superpos-product-editor',
-  imports: [ReactiveFormsModule, RouterLink, CatalogueChoice, AdministrationFeedback],
+  imports: [ReactiveFormsModule, RouterLink, CatalogueChoice, AdministrationFeedback, LoadingSkeleton],
   templateUrl: './product-editor.html',
 })
 export class ProductEditor {

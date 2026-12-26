@@ -5,6 +5,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Configuration } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
 import { IdentityFeedback } from './identity-feedback';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Language, languages, Preferences } from './preferences';
 import { identityError, IdentityError, Profile, ProfilePatch, Session } from './session';
 
@@ -20,7 +21,7 @@ function editValues(profile: Profile) {
 
 @Component({
   selector: 'superpos-account',
-  imports: [ReactiveFormsModule, IdentityFeedback, AdministrationFeedback],
+  imports: [ReactiveFormsModule, IdentityFeedback, AdministrationFeedback, LoadingSkeleton],
   templateUrl: './account.html',
 })
 export class Account {

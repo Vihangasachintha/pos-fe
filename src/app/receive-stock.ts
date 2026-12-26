@@ -7,6 +7,7 @@ import { administrationError, AdministrationError, Configuration } from './admin
 import { AdministrationFeedback } from './administration-feedback';
 import { CatalogueChoice } from './catalogue-choice';
 import { CatalogueApi } from './catalogue';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { ReceivingApi, StockCondition, StockReceiptInput, StockReceiptRowInput } from './receiving-api';
 import { Session } from './session';
@@ -68,7 +69,7 @@ function offsetArrival(value: string): string | undefined {
 }
 
 @Component({
-  imports: [AdministrationFeedback, CatalogueChoice, ReactiveFormsModule, RouterLink],
+  imports: [AdministrationFeedback, CatalogueChoice, ReactiveFormsModule, RouterLink, LoadingSkeleton],
   templateUrl: './receive-stock.html',
   styleUrl: './receive-stock.css',
 })

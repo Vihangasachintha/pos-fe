@@ -2,12 +2,13 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { administrationError, AdministrationError, Configuration } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { ReceivingApi, StockReceiptSummary } from './receiving-api';
 import { createSearchInput } from './search-input';
 
 @Component({
-  imports: [RouterLink, AdministrationFeedback],
+  imports: [RouterLink, AdministrationFeedback, LoadingSkeleton],
   templateUrl: './stock-receipt-history.html',
   styles: `
     .admin-heading { align-items: end; }

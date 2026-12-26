@@ -2,12 +2,13 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Administration, administrationError, AdministrationError, Configuration, Field, fieldLabel, Fields, placementLabel } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
 import { LanguageSettings } from './language-settings';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { createSearchInput } from './search-input';
 
 @Component({
   selector: 'superpos-field-settings',
-  imports: [AdministrationFeedback, LanguageSettings],
+  imports: [AdministrationFeedback, LanguageSettings, LoadingSkeleton],
   templateUrl: './field-settings.html',
 })
 export class FieldSettings {

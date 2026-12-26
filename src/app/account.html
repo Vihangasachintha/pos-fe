@@ -121,5 +121,7 @@
     </section>
   </div>
 } @else if (!configuration.error()) {
-  <p role="status">{{ labels().checking }}</p>
+  <div class="panel account-form">
+    <superpos-loading-skeleton layout="form"/>
+  </div>
 }

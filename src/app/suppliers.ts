@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Administration, administrationError, AdministrationError, Configuration, Supplier, SupplierCreate, SupplierPage, SupplierPatch, SupplierQuery } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { createSearchInput } from './search-input';
 
@@ -33,7 +34,7 @@ function editorValues(item: Supplier | null): EditorValues {
 
 @Component({
   selector: 'superpos-suppliers',
-  imports: [AdministrationFeedback, ReactiveFormsModule, RouterLink],
+  imports: [AdministrationFeedback, ReactiveFormsModule, RouterLink, LoadingSkeleton],
   templateUrl: './suppliers.html',
 })
 export class Suppliers {

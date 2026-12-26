@@ -2,12 +2,13 @@ import { Component, computed, effect, inject, input, output, signal } from '@ang
 import { administrationError, AdministrationError, Configuration } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
 import { CatalogueApi, Choice, ChoiceKind } from './catalogue';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { createSearchInput } from './search-input';
 
 @Component({
   selector: 'superpos-catalogue-choice',
-  imports: [AdministrationFeedback],
+  imports: [AdministrationFeedback, LoadingSkeleton],
   host: { '[class.compact-search]': 'compactSearch()' },
   styles: `
     :host(.compact-search) .catalogue-choice > label {
@@ -37,11 +38,12 @@ import { createSearchInput } from './search-input';
             (input)="searchInput.update(searchBox.value, $event)" (compositionstart)="searchInput.cancel()"
             (compositionend)="searchInput.update(searchBox.value)">
         </label>
-        @if (loading()) { <p role="status">{{ labels().checking }}</p> }
         @if (error(); as failure) {
           <superpos-administration-feedback [error]="failure"/>
           <button class="secondary" type="button" (click)="retry()">{{ labels().retry }}</button>
-        } @else if (!loading()) {
+        } @else if (loading()) {
+          <superpos-loading-skeleton layout="list" [rows]="3"/>
+        } @else {
           @if (items().length) {
             <ul class="choice-results">
               @for (item of items(); track item.id) {

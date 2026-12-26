@@ -5,6 +5,7 @@ import { administrationError, AdministrationError, Configuration } from './admin
 import { AdministrationFeedback } from './administration-feedback';
 import { brandKeys, CatalogueApi, categoryKeys, Classification, classificationVisible, Directory, Reassignment } from './catalogue';
 import { CatalogueChoice } from './catalogue-choice';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { createSearchInput } from './search-input';
 
@@ -21,7 +22,7 @@ function classificationValues(item: Classification | null): Record<Key, string> 
 
 @Component({
   selector: 'superpos-classification-directory',
-  imports: [AdministrationFeedback, CatalogueChoice, ReactiveFormsModule],
+  imports: [AdministrationFeedback, CatalogueChoice, ReactiveFormsModule, LoadingSkeleton],
   templateUrl: './classification-directory.html',
 })
 export class ClassificationDirectory {
@@ -183,7 +184,7 @@ export class ClassificationDirectory {
 
 @Component({
   selector: 'superpos-catalogue-setup',
-  imports: [RouterLink, ClassificationDirectory, AdministrationFeedback],
+  imports: [RouterLink, ClassificationDirectory, AdministrationFeedback, LoadingSkeleton],
   template: `
     @if (configuration.error(); as failure) {
       <div class="panel admin-panel">
@@ -198,6 +199,10 @@ export class ClassificationDirectory {
       <div class="admin-grid catalogue-directories">
         <superpos-classification-directory kind="categories"/>
         <superpos-classification-directory kind="brands"/>
+      </div>
+    } @else if (!configuration.error()) {
+      <div class="panel admin-panel">
+        <superpos-loading-skeleton layout="list"/>
       </div>
     }`,
 })

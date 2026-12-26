@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { administrationError, AdministrationError, Configuration } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
 import { CatalogueApi } from './catalogue';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { ReceivingApi, StockLocation, stockLocationLabels } from './receiving-api';
 import { createSearchInput } from './search-input';
@@ -21,7 +22,7 @@ const nameFields = [
 ] as const;
 
 @Component({
-  imports: [AdministrationFeedback, ReactiveFormsModule, RouterLink],
+  imports: [AdministrationFeedback, ReactiveFormsModule, RouterLink, LoadingSkeleton],
   templateUrl: './stock-locations.html',
   styles: `
     form { margin-block-end: 1rem; }

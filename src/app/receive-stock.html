@@ -13,13 +13,15 @@
       <button class="primary" type="button" (click)="submit()">{{ labels().retryReceipt }}</button>
     </div>
   } @else if (!config.ready()) {
-    <div class="panel receiving-status">
-      @if (config.error()) {
+    @if (config.error()) {
+      <div class="panel receiving-status">
         <button class="secondary" type="button" (click)="config.refresh()">{{ labels().retry }}</button>
-      } @else {
-        <p role="status">{{ labels().checking }}</p>
-      }
-    </div>
+      </div>
+    } @else {
+      <div class="panel receipt-panel">
+        <superpos-loading-skeleton layout="form" [rows]="5"/>
+      </div>
+    }
   } @else {
     <form class="receiving-form" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
       <section class="panel receipt-panel" aria-labelledby="receipt-details-heading">

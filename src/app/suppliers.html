@@ -40,12 +40,12 @@
         </label>
       }
     </div>
-    <div class="supplier-results" [attr.aria-busy]="loading()">
+    <div class="supplier-results">
       @if (listError(); as failure) {
         <superpos-administration-feedback [error]="failure"/>
         <button type="button" class="secondary" (click)="refreshList()">{{ labels().retry }}</button>
       } @else if (loading()) {
-        <p role="status">{{ labels().checking }}</p>
+        <superpos-loading-skeleton/>
       } @else if (page(); as result) {
         <p class="hint" role="status">{{ labels().supplierCount }} {{ result.total }}</p>
         @if (result.items.length) {
@@ -98,7 +98,7 @@
     <div id="supplier-feedback"><superpos-administration-feedback [error]="error()"/></div>
     @if (mode() === 'detail') {
       @if (detailLoading()) {
-        <p role="status">{{ labels().checking }}</p>
+        <superpos-loading-skeleton layout="details"/>
       } @else if (selected(); as item) {
         <dl class="supplier-details">
           @if (configuration.show('supplier_id')) {
@@ -196,5 +196,7 @@
     }
   </dialog>
 } @else if (!configuration.error()) {
-  <p role="status">{{ labels().checking }}</p>
+  <div class="panel admin-panel">
+    <superpos-loading-skeleton/>
+  </div>
 }

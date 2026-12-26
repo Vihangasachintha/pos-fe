@@ -4,7 +4,7 @@
       <superpos-administration-feedback [error]="failure"/>
       <button class="secondary" type="button" (click)="configuration.refresh()">{{ labels().retry }}</button>
     } @else {
-      <p role="status">{{ labels().checking }}</p>
+      <superpos-loading-skeleton/>
     }
   } @else {
     <div class="admin-heading">
@@ -17,7 +17,7 @@
       <a class="primary catalogue-link" routerLink="/inventory/receive">{{ labels().receiveStock }}</a>
     </div>
     @if (loading()) {
-      <p role="status">{{ labels().checking }}</p>
+      <superpos-loading-skeleton/>
     } @else if (error(); as failure) {
       <superpos-administration-feedback [error]="failure"/>
       <button class="secondary" type="button" (click)="reload()">{{ labels().retry }}</button>

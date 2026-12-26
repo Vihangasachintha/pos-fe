@@ -4,13 +4,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { administrationError, AdministrationError, Configuration } from './administration';
 import { AdministrationFeedback } from './administration-feedback';
 import { CatalogueApi, moneyDisplay, quantityDisplay } from './catalogue';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { ReceivingApi, StockReceipt as Receipt } from './receiving-api';
 
 const receiptID = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
 @Component({
-  imports: [RouterLink, AdministrationFeedback],
+  imports: [RouterLink, AdministrationFeedback, LoadingSkeleton],
   templateUrl: './stock-receipt.html',
   styles: `
     .receipt-section-title {

@@ -13,7 +13,9 @@
       <superpos-administration-feedback [error]="failure"/>
       <button class="secondary" type="button" (click)="load(!!saved())">{{ labels().retry }}</button>
     }
-    @if (loading() && !saved()) { <p role="status">{{ labels().checking }}</p> }
+    @if (id && !saved() && !loadingError()) {
+      <superpos-loading-skeleton layout="form" [rows]="6"/>
+    }
     @if (!id && !canCreate()) {
       <p class="hint">{{ labels().productCreateBlocked }} <a routerLink="/settings/fields">{{ labels().fieldSettings }}</a></p>
     } @else if (!id || saved()) {
@@ -140,4 +142,8 @@
       </form>
     }
   </section>
+} @else if (!configuration.error()) {
+  <div class="panel admin-panel">
+    <superpos-loading-skeleton layout="form" [rows]="6"/>
+  </div>
 }

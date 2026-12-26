@@ -4,6 +4,7 @@ import { administrationError, AdministrationError, Configuration } from './admin
 import { AdministrationFeedback } from './administration-feedback';
 import { CatalogueApi, classificationVisible, moneyDisplay, Product, ProductPage, ProductQuery, quantityDisplay } from './catalogue';
 import { CatalogueChoice } from './catalogue-choice';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { createSearchInput } from './search-input';
 
@@ -18,7 +19,7 @@ type Field = typeof productColumns[number] | typeof detailKeys[number] | typeof 
 
 @Component({
   selector: 'superpos-products',
-  imports: [RouterLink, AdministrationFeedback, CatalogueChoice],
+  imports: [RouterLink, AdministrationFeedback, CatalogueChoice, LoadingSkeleton],
   templateUrl: './products.html',
   styles: `
     .product-dialog {

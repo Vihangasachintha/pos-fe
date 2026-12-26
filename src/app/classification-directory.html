@@ -19,7 +19,7 @@
       <superpos-administration-feedback [error]="failure"/>
       <button class="secondary" type="button" (click)="retry()">{{ labels().retry }}</button>
     } @else if (loading()) {
-      <p role="status">{{ labels().checking }}</p>
+      <superpos-loading-skeleton layout="list"/>
     } @else {
       <p class="hint" role="status">{{ labels().matchingRecords }} {{ total() }}</p>
       @if (rows().length) {

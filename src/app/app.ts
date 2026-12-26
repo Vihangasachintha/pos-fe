@@ -5,12 +5,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { Configuration } from './administration';
 import { IdentityFeedback } from './identity-feedback';
+import { LoadingSkeleton } from './loading-skeleton';
 import { Preferences } from './preferences';
 import { identityError, IdentityError, Session } from './session';
 
 @Component({
   selector: 'superpos-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, IdentityFeedback],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, IdentityFeedback, LoadingSkeleton],
   host: {
     '(window:pagehide)': 'hideBeforeCache()',
     '(window:pageshow)': 'restoreFromCache($event)',
@@ -99,7 +100,11 @@ import { identityError, IdentityError, Session } from './session';
           </div>
         </header>
         <main id="main-content" tabindex="-1">
-          @if (!routeReady()) { <p role="status">{{ labels().checking }}</p> }
+          @if (!routeReady()) {
+            <div class="panel" [class.login-panel]="!session.profile()" [class.admin-panel]="!!session.profile()">
+              <superpos-loading-skeleton layout="form" [rows]="2" [status]="labels().checking"/>
+            </div>
+          }
           <router-outlet (activate)="routeReady.set(true)"/>
         </main>
       </div>

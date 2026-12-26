@@ -1,6 +1,12 @@
 @if (!configuration.ready()) {
-  <p role="status">{{ labels().checking }}</p>
-  <superpos-administration-feedback [error]="configuration.error()"/>
+  <div class="panel admin-panel">
+    @if (configuration.error(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button class="secondary" type="button" (click)="configuration.refresh()">{{ labels().retry }}</button>
+    } @else {
+      <superpos-loading-skeleton/>
+    }
+  </div>
 } @else if (!configuration.show('storage_location')) {
   <section class="panel admin-panel">
     <p>{{ labels().locationsHidden }}</p>
@@ -54,7 +60,7 @@
       </form>
     }
     @if (loading()) {
-      <p role="status">{{ labels().checking }}</p>
+      <superpos-loading-skeleton/>
     } @else if (listError(); as failure) {
       <superpos-administration-feedback [error]="failure"/>
       <button class="secondary" type="button" (click)="reload()">{{ labels().retry }}</button>

@@ -68,6 +68,7 @@ Use only V32. If supplied, inspect `references/dashboard.png`, `navigation.png`,
 - Prefer a 68/32 form split when supporting content exists. Use persistent labels, 40–44 px fields, nearby errors, one primary action and separated destructive controls. Keep semantic tables, 44–52 px rows, keyboard-reachable actions and scrolling confined to a labeled table region.
 - Use zero-based quantitative bars, honest scales, distinct series markers and a text or table equivalent. Reserve gauges for bounded measures. Never animate amounts through false values. Preserve existing cashier focus, fixed targets and 48–56 px frequent touch controls where present.
 - Use 100–140 ms control feedback, 160–200 ms disclosures and 180–240 ms dialogs. Honor reduced motion and forced colors. Reserve space during loads and prevent layout shifts. Do not move repeated targets.
+- Use `LoadingSkeleton` for pending route checks and when a panel is waiting for data it needs to render. Choose the table, list, form or details layout that fits the content. Keep placeholders decorative and non-interactive, and use the component's localized loading status. Keep navigation, search and form drafts available during local refreshes. End the skeleton on success, an empty result or failure, and keep save and posting feedback on the affected controls.
 
 ### Responsive and accessible behavior
 
@@ -79,6 +80,7 @@ Use only V32. If supplied, inspect `references/dashboard.png`, `navigation.png`,
 
 1. Use the detected package manager and declared scripts for lint, type checks, tests and production build. Run affected browser tests with Playwright where configured. Check generated client drift and locale key parity.
 2. Exercise populated, empty, zero, missing, failed, busy, disabled and focused states. Test long labels, `LKR 12,345,678.90`, rapid input, stale settings, submission retries and logout followed by Back.
+   For skeleton changes, hold and release a read in a browser test to check placement, the localized status and the transition to content, an empty result or an error. Check reduced motion and narrow layouts.
 3. For shared visual changes inspect both themes at 1440×800, 1366×768, 1024×768, 768×1024, 390×844 and 320×640. Include expanded navigation, dense table, longest form and existing cashier surface where relevant. Check 200% text, 320 CSS px reflow, keyboard-only use, reduced motion, contrast and all three languages.
 4. Compare settled screenshots to V32 when available. Fix alignment, spacing, hierarchy and clipping, then recapture. Report tested viewports, locales, commands, screenshot paths, deviations and gaps. Separate lab observations from field measurements. Where real-user data exists, target p75 LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1. Never claim accessibility certification or pixel-perfect fidelity from a screenshot.
 
