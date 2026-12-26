@@ -9,6 +9,22 @@ Read the shared project guide at `../be/PROJECT_GUIDE.md` when the backend check
 - For V32 restyling, preserve navigation, field meaning, existing shortcuts, scanner focus, permissions, request payloads, calculations and storage. Use isolated fixtures only in previews or tests. If asked for a prototype, keep it isolated from production. Do not add charts, statuses, controls, pages or metrics simply to fill space.
 - For a new workflow, implement the real interaction, persistence and error paths. Avoid placeholder actions, invented sales data and silent fallback to mock responses.
 
+## Shared POS controls
+
+Use the same control for the same task across POS pages. The global stylesheet owns control dimensions, theme tokens, keyboard focus and validation styling. Use shared catalogue, administration and loading components where they fit. Feature styles control placement and workflow-specific layout. [Global styles](src/styles.css) · [Catalogue styles](src/app/catalogue.css) · [Administration styles](src/app/administration.css)
+
+| Control | Standard |
+| --- | --- |
+| Inputs | Use native controls with a persistent visible label, a shared 44 px minimum height, the 10 px control radius and the `--field` and `--outline` tokens. Match input type and keyboard to the value. Keep placeholders as examples or hints. Put actionable errors beside the field and associate them with `aria-describedby` and `aria-invalid`. [Global styles](src/styles.css) |
+| Dropdowns | Use a native select for short choices such as statuses. Reuse `CatalogueChoice` with its typed server-side search and pagination for suppliers, products, categories, brands and locations. Match dropdown size, border and label spacing to other controls in the row. Use the existing `allChoices` and `noneSelected` translations for unrestricted filters and empty optional form values. [CatalogueChoice](src/app/catalogue-choice.ts) |
+| Search | Keep search placement and focus predictable. Reuse `createSearchInput` where debounced search applies and preserve scanner input and IME composition. Preserve the current query while results load or fail. [Search helper](src/app/search-input.ts) |
+| Buttons and action links | Use native buttons for actions and links for navigation. Set `type="button"` on buttons that perform an action within a form without submitting it. Use `.primary` for the main action in a panel and `.secondary` for supporting actions. Use `.catalogue-link` with the matching variant for navigation styled as a button. Secondary actions need a visible `--outline` border at rest, a semibold label and a clear keyboard focus ring. Use the shared accent for hover or focus and keep dangerous actions visually separate. [Global styles](src/styles.css) · [Action links](src/app/catalogue.css) |
+| Action groups and states | Reuse `.actions` and `.admin-actions` for page or form actions. Keep action order predictable and allow long labels to wrap. Keep loading and disabled states distinguishable and retain the control's size during a pending operation. Use `LoadingSkeleton` for data panels that depend on a pending read. [Administration styles](src/app/administration.css) · [Loading skeleton](src/app/loading-skeleton.ts) |
+
+- Give list filters a clearly labeled panel above results and KPIs. Keep the common controls easy to reach, group additional options in a labeled disclosure when needed and put **Clear filters** with the filter controls. [Inventory filters](src/app/stock-controls.html)
+- For a compact desktop filter grid, use up to three equal-width columns for single-value inputs and dropdowns, around 256 CSS px per control on wide screens. Reflow to two columns and then one as space narrows or labels wrap. Keep dropdowns aligned even when some offer search underneath. Align date and numeric inputs that share a row while leaving date ranges enough room for both values. Use proportions that suit full forms, multiline controls and existing cashier flows. [Inventory layout](src/app/stock-controls.css)
+- When changing a shared control, check its existing callers for geometry, label wrapping and interaction. Verify both themes, localized labels, narrow reflow and keyboard focus. Check the applicable hover, error, busy and disabled states using the [verification checklist](#verify-before-handoff).
+
 ## Workflow map
 
 | ID and proposed route | Required behavior when working on this flow |
