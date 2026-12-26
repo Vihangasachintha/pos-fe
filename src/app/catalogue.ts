@@ -81,7 +81,7 @@ export class CatalogueApi {
     return this.request(this.http.get<Schemas['ClassificationPage']>(this.url(kind), { ...options, params }));
   }
 
-  async choices(kind: ChoiceKind, q: string, cursor?: string): Promise<{ items: Choice[]; next: string | null }> {
+  async choices(kind: ChoiceKind, q: string, cursor?: string, includeInactive = false): Promise<{ items: Choice[]; next: string | null }> {
     const query = cursor ? { q, cursor } : { q };
     if (kind === 'products') {
       const result = await this.products(query);
@@ -91,7 +91,7 @@ export class CatalogueApi {
       };
     }
     if (kind === 'stockLocations') {
-      const result = await this.receiving.stockLocations({ ...query, active: true });
+      const result = await this.receiving.stockLocations({ ...query, ...(includeInactive ? {} : { active: true }) });
       return {
         items: result.items.map(item => ({ id: item.id, labels: stockLocationLabels(item) })),
         next: result.next_cursor,
@@ -104,7 +104,7 @@ export class CatalogueApi {
         next: result.next_cursor,
       };
     }
-    const suppliers = await this.administration.lookupSuppliers(query);
+    const suppliers = await (includeInactive ? this.administration.suppliers(query) : this.administration.lookupSuppliers(query));
     return {
       items: suppliers.items.map(item => ({ id: item.id, label: item.company_name || item.supplier_name || '' })),
       next: suppliers.next_cursor,

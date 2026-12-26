@@ -8,6 +8,13 @@
   text-decoration: none;
   text-align: center;
 }
+.catalogue-link.secondary {
+  border: 1px solid var(--outline);
+  font-weight: 650;
+}
+@media (hover: hover) {
+  .catalogue-link.secondary:hover { border-color: var(--accent); }
+}
 .catalogue-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));

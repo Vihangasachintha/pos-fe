@@ -79,13 +79,14 @@ button:disabled { opacity: 0.65; cursor: default; }
   z-index: 5;
   inset-block-start: 0.5rem;
   inset-inline-start: 0.5rem;
+  max-inline-size: calc(100% - 1rem);
   border-radius: 0.625rem;
   padding: 0.75rem 1rem;
-  transform: translateY(-155%);
   background: var(--raised);
+  overflow-wrap: anywhere;
 }
 
-.skip:focus { transform: none; }
+.skip:not(:focus) { clip-path: inset(50%); }
 .frame { max-inline-size: 110rem; margin-inline: auto; padding: 1rem clamp(1rem, 4vw, 3.5rem); }
 .authenticated {
   display: grid;

@@ -1,0 +1,298 @@
+@if (!configuration.ready()) {
+  <section class="panel admin-panel" [attr.aria-label]="movementMode ? labels().stockMovements : labels().inventoryOverview">
+    @if (configuration.error(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button type="button" class="secondary" (click)="configuration.refresh()">{{ labels().retry }}</button>
+    } @else { <superpos-loading-skeleton/> }
+  </section>
+} @else {
+  <section class="panel admin-panel stock-filter-panel" aria-labelledby="stock-filter-title">
+    <div class="stock-filter-heading">
+      <h2 id="stock-filter-title">{{ labels().stockFilters }}</h2>
+      <div class="stock-filter-actions">
+        @if (hasSearch()) {
+          <button class="secondary" type="button" (click)="clear()">{{ labels().stockClearFilters }}</button>
+        }
+        <a class="secondary catalogue-link" [routerLink]="movementMode ? '/inventory' : '/inventory/movements'">
+          {{ movementMode ? labels().inventoryOverview : labels().stockMovements }}
+        </a>
+      </div>
+    </div>
+    <div class="stock-tools">
+      @if (configuration.show('sku') || configuration.show('barcode') || configuration.show('product_name') || configuration.show('batch_number')) {
+        <label>
+          <span>{{ labels().stockSearch }}</span>
+          <input type="search" maxlength="120" #stockSearch [value]="searchInput.value()"
+            (input)="searchInput.update(stockSearch.value, $event)" (compositionstart)="searchInput.cancel()"
+            (compositionend)="searchInput.update(stockSearch.value)">
+        </label>
+      }
+      @if (!movementMode && configuration.show('stock_status')) {
+        <label>
+          <span>{{ configuration.label('stock_status') }}</span>
+          <select #stockStatus [value]="filters().stock_status ?? ''" (change)="setFilter('stock_status', stockStatus.value)">
+            <option value="">{{ labels().allChoices }}</option>
+            @for (state of stockStates; track state) { <option [value]="state">{{ term(state) }}</option> }
+          </select>
+        </label>
+      }
+      @if (movementMode && configuration.show('movement_type')) {
+        <label>
+          <span>{{ configuration.label('movement_type') }}</span>
+          <select #movementType [value]="filters().type ?? ''" (change)="setFilter('type', movementType.value)">
+            <option value="">{{ labels().allChoices }}</option>
+            @for (type of movementTypes; track type) { <option [value]="type">{{ term(type) }}</option> }
+          </select>
+        </label>
+      }
+    </div>
+    <details class="stock-filter-options">
+      <summary>{{ labels().stockMoreFilters }}</summary>
+      <div class="stock-filter-grid">
+        @if (movementMode) {
+          @if (configuration.show('storage_location')) {
+            <superpos-catalogue-choice kind="stockLocations" controlId="movement-location" [label]="configuration.label('storage_location')"
+              empty="allChoices" [includeInactive]="true" [value]="filters().location_id ?? ''" (valueChange)="setFilter('location_id', $event)"/>
+          }
+          @if (configuration.show('reference_number')) {
+            <label>{{ configuration.label('reference_number') }}
+              <input type="search" maxlength="120" #reference [value]="filters().reference ?? ''"
+                (change)="setFilter('reference', reference.value.trim())">
+            </label>
+          }
+        } @else {
+          @for (choice of overviewChoices; track choice.key) {
+            @if (configuration.show(overviewFields[choice.key])) {
+              <superpos-catalogue-choice [kind]="choice.kind" [controlId]="choice.key" [label]="configuration.label(overviewFields[choice.key])"
+                empty="allChoices" [includeInactive]="true" [value]="filters()[choice.key] ?? ''" (valueChange)="setFilter(choice.key, $event)"/>
+            }
+          }
+          @if (configuration.show('expiry_status')) {
+            <label>{{ configuration.label('expiry_status') }}
+              <select #expiryState [value]="filters().expiry_status ?? ''" (change)="setFilter('expiry_status', expiryState.value)">
+                <option value="">{{ labels().allChoices }}</option>
+                @for (state of expiryStates; track state) { <option [value]="state">{{ term(state) }}</option> }
+              </select>
+            </label>
+          }
+        }
+      </div>
+      <div class="stock-filter-grid stock-date-filters">
+        @if (movementMode) {
+          @if (configuration.show('movement_date_and_time')) {
+            <fieldset class="stock-date-range"><legend>{{ configuration.label('movement_date_and_time') }}</legend>
+              <label>{{ labels().stockFrom }}<input type="date" #movementFrom [value]="filters().from ?? ''"
+                (change)="setFilter('from', movementFrom.value)"></label>
+              <label>{{ labels().stockTo }}<input type="date" #movementTo [value]="filters().to ?? ''"
+                (change)="setFilter('to', movementTo.value)"></label>
+            </fieldset>
+          }
+        } @else {
+          @for (dates of overviewDates; track dates.field) {
+            @if (configuration.show(dates.field)) {
+              <fieldset class="stock-date-range"><legend>{{ configuration.label(dates.field) }}</legend>
+                <label>{{ labels().stockFrom }}<input type="date" #dateFrom [value]="filters()[dates.from] ?? ''"
+                  (change)="setFilter(dates.from, dateFrom.value)"></label>
+                <label>{{ labels().stockTo }}<input type="date" #dateTo [value]="filters()[dates.to] ?? ''"
+                  (change)="setFilter(dates.to, dateTo.value)"></label>
+              </fieldset>
+            }
+          }
+          @if (configuration.show('near_expiry_batches')) {
+            <label>{{ labels().stockWarningDays }}
+              <input type="number" min="0" max="366" step="1" #warning [value]="filters().warning_days ?? 30"
+                (change)="warning.validity.valid && setWarning(warning.value)">
+            </label>
+          }
+        }
+      </div>
+    </details>
+  </section>
+  <section class="panel admin-panel stock-results" aria-labelledby="stock-results-title">
+    <h2 id="stock-results-title">{{ labels().stockResults }}</h2>
+    @if (postedID()) {
+      <p class="feedback" role="status">{{ labels().stockPosted }}
+        @if (configuration.show('reference_number')) {
+          <a routerLink="/inventory/movements" [queryParams]="{ reference: postedID() }">{{ labels().stockMovements }}</a>
+        }
+      </p>
+    }
+    @if (loading()) {
+      <superpos-loading-skeleton/>
+    } @else if (error(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button class="secondary" type="button" (click)="reload()">{{ labels().retry }}</button>
+    } @else if (movementMode) {
+      @if (movements(); as result) {
+        @if (result.items.length) {
+          <div class="table-region stock-table-region" role="region" tabindex="0" [attr.aria-label]="labels().stockMovements">
+            <table class="admin-table stock-table">
+              <thead><tr>
+                @for (key of movementColumns(); track key) { <th scope="col">{{ configuration.label(key) }}</th> }
+                @if (canAdjust()) { <th scope="col">{{ labels().actions }}</th> }
+              </tr></thead>
+              <tbody>
+                @for (item of result.items; track item.id) {
+                  <tr>
+                    @for (key of movementColumns(); track key) {
+                      <td [class.stock-number]="key.startsWith('quantity_') || key === 'unit_cost'">
+                        @if (key === 'reference_number' && item.source_id && (item.movement_type === 'receipt' || item.movement_type === 'opening')) {
+                          <a [routerLink]="['/inventory/receipts', item.source_id]"><bdi>{{ item.reference_number }}</bdi></a>
+                        } @else if (key === 'reference_number' && item.original_movement_id && configuration.show('movement_id')) {
+                          <a routerLink="/inventory/movements" [queryParams]="{ movement_id: item.original_movement_id }"
+                            [title]="labels().stockOriginalMovement"><bdi>{{ item.reference_number }}</bdi></a>
+                        } @else if (key === 'reference_number' && item.source_id && (item.movement_type === 'adjustment' || item.movement_type === 'loss')) {
+                          <a routerLink="/inventory/movements" [queryParams]="{ reference: item.source_id }"><bdi>{{ item.reference_number }}</bdi></a>
+                        } @else { <bdi>{{ movementValue(item, key) }}</bdi> }
+                      </td>
+                    }
+                    @if (canAdjust()) {
+                      <td>
+                        @if (item.can_offset) {
+                          <button type="button" class="secondary" #offsetTrigger [disabled]="adjustment() !== null"
+                            (click)="openAdjustment({ original: item.id, caption: item.reference_number || item.id, unit: item.unit_of_measure }, offsetTrigger)">
+                            {{ labels().stockOffset }}
+                          </button>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else { <p role="status">{{ hasSearch() ? labels().stockNoMatches : labels().stockNoMovements }}</p> }
+      }
+    } @else if (overview(); as result) {
+      <dl class="stock-summary">
+        @for (key of summaryFields; track key) {
+          @if (result.summary[key] !== undefined) {
+            <div><dt>{{ summaryLabel(key) }}</dt><dd>{{ summaryValue(result, key) }}</dd></div>
+          }
+        }
+      </dl>
+      @if (result.items.length) {
+        <div class="table-region stock-table-region" role="region" tabindex="0" [attr.aria-label]="labels().inventoryOverview">
+          <table class="admin-table stock-table">
+            <thead><tr>
+              @for (key of overviewColumns(); track key) { <th scope="col">{{ configuration.label(key) }}</th> }
+              <th scope="col">{{ labels().stockDetails }}</th>
+            </tr></thead>
+            <tbody>
+              @for (item of result.items; track item.id) {
+                <tr>
+                  @for (key of overviewColumns(); track key) {
+                    <td [class.stock-number]="key.endsWith('price') || key === 'total_quantity' || key === 'available_stock' || key === 'minimum_stock_quantity'">
+                      @if (key === 'product_image') {
+                        @if (item.product_image) { <img class="product-thumb" [src]="item.product_image" width="44" height="44" loading="lazy" alt=""> }
+                        @else { — }
+                      } @else { <bdi>{{ overviewValue(item, key) }}</bdi> }
+                    </td>
+                  }
+                  <td><button class="secondary" type="button" [attr.aria-expanded]="selected() === item.id"
+                    (click)="showDetails(item.id)">{{ labels().stockDetails }}</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else { <p role="status">{{ hasSearch() ? labels().stockNoMatches : labels().stockNoProducts }}</p> }
+    }
+    @if (next() || cursors().length) {
+      <div class="actions stock-pagination">
+        <button class="secondary" type="button" [disabled]="loading() || !cursors().length" (click)="page(false)">{{ labels().previousPage }}</button>
+        <button class="secondary" type="button" [disabled]="loading() || !next()" (click)="page(true)">{{ labels().nextPage }}</button>
+      </div>
+    }
+  </section>
+}
+
+@if (selected()) {
+  <section class="panel admin-panel stock-detail" aria-labelledby="stock-detail-title">
+    <div class="admin-heading">
+      <h2 id="stock-detail-title" tabindex="-1" #detailHeading>{{ details() ? itemLabel(details()!.product) : labels().stockDetails }}</h2>
+      <button class="secondary" type="button" (click)="selected.set(null); details.set(null)">{{ labels().close }}</button>
+    </div>
+    @if (detailLoading()) {
+      <superpos-loading-skeleton layout="details"/>
+    } @else if (detailError(); as failure) {
+      <superpos-administration-feedback [error]="failure"/>
+      <button class="secondary" type="button" (click)="reload(true)">{{ labels().retry }}</button>
+    } @else if (details(); as result) {
+      @let product = result.product;
+      <dl class="stock-summary stock-detail-facts">
+        @if (configuration.show('product_id')) { <div><dt>{{ configuration.label('product_id') }}</dt><dd><bdi>{{ product.id }}</bdi></dd></div> }
+        @if (product.brand) { <div><dt>{{ configuration.label('brand') }}</dt><dd><bdi>{{ catalogue.translated(product.brand) }}</bdi></dd></div> }
+        @if (product.product_status) { <div><dt>{{ configuration.label('product_status') }}</dt><dd>{{ term(product.product_status) }}</dd></div> }
+        @if (product.total_quantity !== undefined) { <div><dt>{{ configuration.label('total_quantity') }}</dt><dd>{{ quantity(product.total_quantity, product.unit_of_measure) }}</dd></div> }
+        @if (product.available_stock !== undefined) { <div><dt>{{ configuration.label('available_stock') }}</dt><dd>{{ quantity(product.available_stock, product.unit_of_measure) }}</dd></div> }
+        @if (product.held_quantity !== undefined) { <div><dt>{{ labels().stockHeldQuantity }}</dt><dd>{{ quantity(product.held_quantity, product.unit_of_measure) }}</dd></div> }
+        @if (product.damaged_quantity !== undefined) { <div><dt>{{ labels().stockDamagedQuantity }}</dt><dd>{{ quantity(product.damaged_quantity, product.unit_of_measure) }}</dd></div> }
+        @if (product.expired_quantity !== undefined) { <div><dt>{{ labels().stockExpiredQuantity }}</dt><dd>{{ quantity(product.expired_quantity, product.unit_of_measure) }}</dd></div> }
+        @if (configuration.show('average_unit_cost')) { <div><dt>{{ configuration.label('average_unit_cost') }}</dt><dd>{{ money(product.average_unit_cost) }}</dd></div> }
+        @if (product.carrying_value !== undefined) { <div><dt>{{ configuration.label('total_inventory_value') }}</dt><dd>{{ money(product.carrying_value) }}</dd></div> }
+      </dl>
+      @for (batch of result.batches; track batch.id) {
+        <article class="stock-batch">
+          <div class="admin-heading">
+            <h3>{{ labels().stockBatch }} @if (batch.batch_number) { <bdi>{{ batch.batch_number }}</bdi> }</h3>
+            <div class="actions">
+              <a [routerLink]="['/inventory/receipts', batch.receipt_id]">{{ labels().stockReceipt }}</a>
+              <a routerLink="/inventory/movements" [queryParams]="{ batch_id: batch.id }">{{ labels().stockMovements }}</a>
+            </div>
+          </div>
+          <dl class="stock-summary stock-detail-facts">
+            @if (batch.supplier_name) { <div><dt>{{ configuration.label('supplier') }}</dt><dd><bdi>{{ batch.supplier_name }}</bdi></dd></div> }
+            @if (batch.received_at) { <div><dt>{{ configuration.label('received_at') }}</dt><dd>{{ prefs.formatTradeInstant(batch.received_at) }}</dd></div> }
+            @if (batch.received_quantity !== undefined) { <div><dt>{{ configuration.label('received_quantity') }}</dt><dd>{{ quantity(batch.received_quantity, product.unit_of_measure) }}</dd></div> }
+            @if (batch.remaining_quantity !== undefined) { <div><dt>{{ configuration.label('remaining_quantity') }}</dt><dd>{{ quantity(batch.remaining_quantity, product.unit_of_measure) }}</dd></div> }
+            @if (batch.unit_purchase_cost !== undefined) { <div><dt>{{ configuration.label('unit_purchase_cost') }}</dt><dd>{{ money(batch.unit_purchase_cost) }}</dd></div> }
+            @if (configuration.show('expiry_date')) { <div><dt>{{ configuration.label('expiry_date') }}</dt><dd>{{ batch.expiry_date ?? '—' }}</dd></div> }
+            @if (batch.expiry_status) { <div><dt>{{ configuration.label('expiry_status') }}</dt><dd>{{ term(batch.expiry_status) }}</dd></div> }
+            @if (configuration.show('days_until_expiry')) { <div><dt>{{ configuration.label('days_until_expiry') }}</dt><dd>{{ batch.days_until_expiry ?? '—' }}</dd></div> }
+          </dl>
+          @if (configuration.show('storage_location') || configuration.show('stock_condition') || configuration.show('on_hand_quantity')) {
+            <div class="table-region stock-table-region" role="region" tabindex="0" [attr.aria-label]="labels().stockBuckets">
+              <table class="admin-table stock-table">
+                <thead><tr>
+                  @if (configuration.show('storage_location')) { <th scope="col">{{ configuration.label('storage_location') }}</th> }
+                  @if (configuration.show('stock_condition')) { <th scope="col">{{ configuration.label('stock_condition') }}</th> }
+                  @if (configuration.show('on_hand_quantity')) { <th scope="col" class="stock-number">{{ configuration.label('on_hand_quantity') }}</th> }
+                  @if (canAdjust()) { <th scope="col">{{ labels().actions }}</th> }
+                </tr></thead>
+                <tbody>
+                  @for (bucket of batch.buckets; track $index) {
+                    <tr>
+                      @if (configuration.show('storage_location')) { <td><bdi>{{ catalogue.translated(bucket.storage_location) || '—' }}</bdi></td> }
+                      @if (configuration.show('stock_condition')) { <td>{{ term(bucket.stock_condition) }}</td> }
+                      @if (configuration.show('on_hand_quantity')) { <td class="stock-number">{{ quantity(bucket.on_hand_quantity, product.unit_of_measure) }}</td> }
+                      @if (canAdjust()) {
+                        <td>
+                          @if (bucket.stock_condition; as condition) {
+                            <button class="secondary" type="button" #adjustTrigger [disabled]="adjustment() !== null"
+                              (click)="openAdjustment({ batch: batch.id, location: bucket.storage_location_id, condition,
+                                caption: itemLabel(product) + (batch.batch_number ? ' / ' + batch.batch_number : ''), unit: product.unit_of_measure }, adjustTrigger)">
+                              {{ labels().stockAdjust }}
+                            </button>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </article>
+      } @empty { <p role="status">{{ labels().stockNoBatches }}</p> }
+      @if (result.next_cursor || detailCursors().length) {
+        <div class="actions stock-pagination">
+          <button class="secondary" type="button" [disabled]="!detailCursors().length" (click)="page(false, true)">{{ labels().previousPage }}</button>
+          <button class="secondary" type="button" [disabled]="!result.next_cursor" (click)="page(true, true)">{{ labels().nextPage }}</button>
+        </div>
+      }
+    }
+  </section>
+}
+
+<superpos-stock-adjustment [target]="adjustment()" (closed)="closeAdjustment()" (posted)="posted($event)"/>

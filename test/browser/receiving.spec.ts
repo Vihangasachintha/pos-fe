@@ -200,4 +200,20 @@ test('product handoff posts multiple batches and recovers a lost receipt respons
   await historyRow.getByRole('link', { name: committedID }).click();
   await expect(page).toHaveURL(new RegExp('/inventory/receipts/' + committedID + '$'));
   await expect(page.getByRole('cell', { name: '00017', exact: true })).toBeVisible();
+  const receiptHistory = page.locator('main').getByRole('link', { name: labels.en.receiptHistory, exact: true });
+  const storageLocations = page.locator('main').getByRole('link', { name: labels.en.stockLocations, exact: true });
+  for (const [theme, outline] of [['graphite', 'rgb(128, 132, 143)'], ['pearl', 'rgb(112, 116, 129)']]) {
+    await page.getByLabel(identity.en.theme).selectOption(theme);
+    for (const action of [receiptHistory, storageLocations]) {
+      await expect(action).toHaveCSS('border-top-width', '1px');
+      await expect(action).toHaveCSS('border-top-color', outline);
+    }
+  }
+  await receiptHistory.focus();
+  await page.keyboard.press('Tab');
+  await expect(storageLocations).toBeFocused();
+  await expect(storageLocations).toHaveCSS('outline-style', 'solid');
+  await expect(storageLocations).toHaveCSS('outline-width', '3px');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

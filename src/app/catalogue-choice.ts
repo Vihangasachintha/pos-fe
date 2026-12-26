@@ -72,6 +72,7 @@ export class CatalogueChoice {
   readonly disabled = input(false);
   readonly invalid = input(false);
   readonly compactSearch = input(false);
+  readonly includeInactive = input(false);
   readonly feedbackId = input('product-feedback');
   readonly valueChange = output<string>();
   private readonly api = inject(CatalogueApi);
@@ -111,7 +112,7 @@ export class CatalogueChoice {
       this.error.set(null);
       let current = true;
       onCleanup(() => { current = false; });
-      void this.api.choices(kind, query, cursor).then(page => {
+      void this.api.choices(kind, query, cursor, this.includeInactive()).then(page => {
         if (!current) return;
         this.items.set(page.items.filter(item => item.id !== excluded && this.choiceLabel(item)));
         this.next.set(page.next);

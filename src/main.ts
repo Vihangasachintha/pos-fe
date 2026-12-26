@@ -14,6 +14,7 @@ import { StockLocations } from './app/stock-locations';
 import { StockReceipt } from './app/stock-receipt';
 import { StockReceiptHistory } from './app/stock-receipt-history';
 import { ReceiveStock } from './app/receive-stock';
+import { StockControls } from './app/stock-controls';
 
 void bootstrapApplication(App, {
   providers: [
@@ -33,6 +34,8 @@ void bootstrapApplication(App, {
       { path: 'inventory/receive/:productId', component: ReceiveStock, canActivate: [requireSession] },
       { path: 'inventory/receipts', component: StockReceiptHistory, canActivate: [requireSession] },
       { path: 'inventory/receipts/:id', component: StockReceipt, canActivate: [requireSession] },
+      { path: 'inventory', pathMatch: 'full', component: StockControls, canActivate: [requireSession] },
+      { path: 'inventory/movements', component: StockControls, data: { movements: true }, canActivate: [requireSession] },
       { path: '**', redirectTo: 'account' },
     ]),
   ],

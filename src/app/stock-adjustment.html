@@ -1,0 +1,107 @@
+@if (target() || pending() || error()) {
+  <section class="panel admin-panel stock-editor" aria-labelledby="stock-adjust-title">
+    <h2 id="stock-adjust-title" tabindex="-1" #adjustHeading>{{ labels().stockAdjustment }}</h2>
+    @if (target(); as selection) {
+      <p><bdi>{{ selection.caption }}</bdi></p>
+    }
+    @if (!online()) { <p role="status">{{ labels().stockOffline }}</p> }
+    @if (pending()) {
+      <p role="status">{{ labels().stockUncertain }}</p>
+      <button type="button" class="primary" [disabled]="busy() || !online()" (click)="confirm()">
+        {{ busy() ? labels().working : labels().stockRetryPosting }}
+      </button>
+    } @else if (target(); as selection) {
+      @if (disabledByFields()) {
+        <p>{{ labels().field_hidden }}</p>
+        <a routerLink="/settings/fields">{{ labels().fieldSettings }}</a>
+      } @else {
+        <form novalidate [formGroup]="form" (ngSubmit)="prepare()" #adjustForm>
+          <fieldset [disabled]="busy()" class="stock-filters" aria-describedby="stock-adjust-feedback">
+            @if ('batch' in selection) {
+              <label>
+                <span>{{ labels().stockOperation }}</span>
+                <select formControlName="kind">
+                  <option value="count">{{ labels().stockCount }}</option>
+                  @if (selection.condition === 'saleable') {
+                    <option value="damage">{{ labels().stockDamage }}</option>
+                    <option value="hold">{{ labels().stockHold }}</option>
+                  }
+                  @if (configuration.show('movement_notes')) { <option value="dispose">{{ labels().stockDispose }}</option> }
+                </select>
+              </label>
+              @if (kind() === 'count') {
+                <label>
+                  <span>{{ configuration.label('stock_condition') }}</span>
+                  <select formControlName="condition">
+                    <option value="saleable">{{ term('saleable') }}</option>
+                    <option value="held">{{ term('held') }}</option>
+                    <option value="damaged">{{ term('damaged') }}</option>
+                  </select>
+                </label>
+              }
+              <label>
+                <span>{{ kind() === 'count' ? labels().stockCountedQuantity : labels().stockAffectedQuantity }}</span>
+                <input id="stock-adjust-quantity" inputmode="decimal" maxlength="19" formControlName="quantity" required
+                  [attr.aria-invalid]="error()?.code === 'stock_invalid_quantity' ? 'true' : null">
+              </label>
+            }
+            <label>
+              <span>{{ configuration.label('reason') }}</span>
+              <input id="stock-adjust-reason" maxlength="240" formControlName="reason" required
+                [attr.aria-invalid]="error()?.code === 'stock_invalid_reason' ? 'true' : null">
+            </label>
+            @if (configuration.show('movement_notes')) {
+              <label>
+                <span>{{ configuration.label('movement_notes') }}</span>
+                <textarea id="stock-adjust-notes" rows="2" maxlength="500" formControlName="notes"
+                  [required]="kind() === 'dispose'" [attr.aria-invalid]="error()?.code === 'stock_invalid_notes' ? 'true' : null"></textarea>
+              </label>
+            }
+          </fieldset>
+          <div class="actions">
+            <button type="submit" class="secondary" [disabled]="busy() || !online()">
+              {{ busy() ? labels().working : labels().stockPreview }}
+            </button>
+            <button type="button" class="secondary" [disabled]="busy()" (click)="dismiss()">{{ labels().cancel }}</button>
+          </div>
+        </form>
+        @if (current() !== undefined) {
+          <p role="status">{{ labels().stockCurrentQuantity }} <strong>{{ quantity(current() ?? '') }}</strong>
+            {{ term(selection.unit) === '—' ? '' : term(selection.unit) }}</p>
+        }
+        @if (preview(); as planned) {
+          <div class="table-region stock-table-region" role="region" tabindex="0" [attr.aria-label]="labels().stockPreview">
+            <table class="admin-table stock-table">
+              <thead><tr>
+                <th scope="col">{{ configuration.label('stock_condition') }}</th>
+                <th scope="col" class="stock-number">{{ configuration.label('quantity_before') }}</th>
+                <th scope="col" class="stock-number">{{ configuration.label('quantity_change') }}</th>
+                <th scope="col" class="stock-number">{{ configuration.label('quantity_after') }}</th>
+              </tr></thead>
+              <tbody>
+                @for (change of planned.result.changes; track $index) {
+                  <tr><td>{{ term(change.condition) }}</td><td class="stock-number">{{ quantity(change.before) }}</td>
+                    <td class="stock-number">{{ change.change.startsWith('-') ? '' : '+' }}{{ quantity(change.change) }}</td>
+                    <td class="stock-number">{{ quantity(change.after) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <button type="button" class="primary" [disabled]="busy() || !online()" (click)="confirm()">{{ labels().stockConfirm }}</button>
+        }
+      }
+      @if (disabledByFields()) { <button class="secondary" type="button" (click)="dismiss()">{{ labels().cancel }}</button> }
+    } @else if (current() !== undefined) {
+      <p role="status">{{ labels().stockCurrentQuantity }} <strong>{{ quantity(current() ?? '') }}</strong></p>
+    }
+    <div id="stock-adjust-feedback">
+      <superpos-administration-feedback [error]="error()"/>
+      @if (error()?.code === 'stock_location_required') {
+        <a routerLink="/settings/fields">{{ labels().fieldSettings }}</a>
+      }
+      @if (error() && !target() && !pending()) {
+        <button class="secondary" type="button" (click)="dismiss()">{{ labels().close }}</button>
+      }
+    </div>
+  </section>
+}
