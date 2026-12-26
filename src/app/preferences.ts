@@ -5,6 +5,7 @@ import administrationMessages from './administration-messages.json';
 import catalogueMessages from './catalogue-messages.json';
 import receivingMessages from './receiving-messages.json';
 import stockControlsMessages from './stock-controls-messages.json';
+import salesMessages from './sales-messages.json';
 import type { components } from './identity.generated';
 
 export type Language = components['schemas']['Profile']['preferred_language'];
@@ -55,6 +56,7 @@ export class Preferences {
   readonly labels = computed(() => ({
     ...messages[this.language()], ...administrationMessages[this.language()], ...catalogueMessages[this.language()],
     ...receivingMessages[this.language()], ...stockControlsMessages[this.language()],
+    ...salesMessages[this.language()],
   }));
 
   constructor() {

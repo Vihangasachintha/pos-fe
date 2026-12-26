@@ -1,0 +1,47 @@
+.sales-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.sales-grid label:not([hidden]), .sales-form > label {
+  display: grid;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.sales-filter-grid { grid-template-columns: repeat(3, minmax(0, 16rem)); }
+.sales-grid input, .sales-grid select, .sales-form textarea { inline-size: 100%; min-inline-size: 0; }
+.sales-ranges { margin-block: 0.75rem; align-items: start; }
+.sales-ranges fieldset { display: grid; gap: 0.5rem; min-inline-size: 0; }
+.sales-summary { align-items: stretch; margin-block: 0 1rem; }
+.sales-summary > div { border: 1px solid var(--line); border-radius: 0.625rem; background: var(--field); padding: 0.75rem; }
+.sales-summary dd, .sales-facts dd { margin-inline-start: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sales-summary dt, .sales-facts dt { color: var(--support); }
+.sales-actions { margin-block-start: 0.75rem; flex-wrap: wrap; }
+.sales-scroll { border: 1px solid var(--line); border-radius: 0.625rem; padding-block-end: 0; }
+.sales-scroll table { inline-size: max-content; min-inline-size: 100%; }
+.sales-scroll :is(td, th) { padding: 0.625rem 0.75rem; }
+.sales-scroll td { vertical-align: middle; }
+.sales-scroll td:not(.sales-number) { max-inline-size: 20rem; }
+.sales-scroll th { overflow-wrap: normal; }
+.sales-scroll thead { background: var(--field); }
+.sales-number { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sales-scroll .catalogue-link { white-space: normal; min-inline-size: 6rem; }
+.sales-facts { align-items: start; }
+.sales-facts > div { min-inline-size: 0; }
+.sales-form { display: grid; gap: 1rem; margin-block-start: 1rem; }
+.sales-entry { border: 1px solid var(--line); border-radius: 0.625rem; min-inline-size: 0; margin: 0; padding: 0.75rem; }
+.sales-entry legend { font-weight: 600; overflow-wrap: anywhere; max-inline-size: 100%; }
+.sales-entry + .sales-entry { margin-block-start: 0.75rem; }
+.sales-hint { color: var(--support); margin-block: 0.5rem; overflow-wrap: anywhere; }
+.sales-ok { color: var(--positive); }
+
+@media (max-width: 1100px) {
+  .sales-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .sales-grid { grid-template-columns: minmax(0, 1fr); }
+}

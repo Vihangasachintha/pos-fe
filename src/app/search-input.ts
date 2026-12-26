@@ -2,9 +2,9 @@ import { DestroyRef, inject, signal } from '@angular/core';
 
 const searchDelayMs = 500;
 
-export function createSearchInput(apply: (query: string) => void) {
-  const value = signal('');
-  let applied = '';
+export function createSearchInput(apply: (query: string) => void, initial = '') {
+  const value = signal(initial);
+  let applied = initial;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function cancel(): void {

@@ -15,9 +15,10 @@ export function safeProtectedRoute(value: string | null): string {
   const scopedMovements = /^\/inventory\/movements\?(?:batch_id|product_id|movement_id|reference)=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   return value && value.trim() === value && (['/account#profile', '/account#security', '/settings/fields', '/suppliers',
     '/products', '/products/setup', '/products/new', '/inventory', '/inventory/movements',
-    '/inventory/locations', '/inventory/receive', '/inventory/receipts'].includes(value) ||
+    '/inventory/locations', '/inventory/receive', '/inventory/receipts', '/sales'].includes(value) ||
     /^\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit$/i.test(value) ||
     /^\/inventory\/(receipts|receive)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ||
+    /^\/sales\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ||
     scopedMovements.test(value))
     ? value : '/account';
 }

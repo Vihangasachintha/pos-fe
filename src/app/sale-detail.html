@@ -1,0 +1,396 @@
+<div class="actions sales-actions"><a class="secondary catalogue-link" routerLink="/sales">{{ labels().salesBack }}</a></div>
+@if (!configuration.ready() && configuration.error(); as configError) {
+  <section class="panel admin-panel">
+    <superpos-administration-feedback [error]="configError"/>
+    <button class="secondary" type="button" (click)="configuration.refresh()">{{ labels().retry }}</button>
+  </section>
+} @else if (!detail() && (!configuration.ready() || loading())) {
+  <section class="panel admin-panel"><superpos-loading-skeleton layout="details"/></section>
+} @else if (failure(); as error) {
+  <section class="panel admin-panel">
+    <superpos-administration-feedback [error]="error"/>
+    <button class="secondary" type="button" (click)="reload()">{{ labels().retry }}</button>
+  </section>
+}
+
+@if (detail(); as sale) {
+  <section class="panel admin-panel" aria-labelledby="sale-invoice">
+    <div class="admin-heading">
+      <h2 id="sale-invoice">{{ sale.invoice.invoice_number ?? labels().saleDetail }}</h2>
+      @if (configuration.show('reference_number') && sale.invoice.workflow_sale_status === 'posted') {
+        <a class="secondary catalogue-link" routerLink="/inventory/movements"
+          [queryParams]="{ reference: sale.invoice.id }">{{ labels().salesIssueMovements }}</a>
+      }
+    </div>
+    <dl class="sales-grid sales-facts">
+      @for (key of invoiceKeys; track key) {
+        @if (configuration.show(key) && (key !== 'invoice_number' || !sale.invoice.invoice_number)) {
+          <div><dt>{{ configuration.label(key) }}</dt>
+            <dd>
+              @switch (key) {
+                @case ('sale_status') { {{ term(sale.invoice[key]) }} }
+                @case ('transaction_date') { {{ invoiceDate(sale.invoice[key], true) }} }
+                @case ('transaction_time') { {{ invoiceDate(sale.invoice[key], false) }} }
+                @default { {{ display(sale.invoice[key], 'text') }} }
+              }
+            </dd>
+          </div>
+        }
+      }
+    </dl>
+    <h3>{{ labels().salesCustomer }}</h3>
+    @if (sale.customer; as customer) {
+      <dl class="sales-grid sales-facts">
+        @for (key of customerKeys; track key) {
+          @if (configuration.show(key)) { <div><dt>{{ configuration.label(key) }}</dt><dd>{{ display(customer[key], 'text') }}</dd></div> }
+        }
+        @for (key of ['loyalty_points_earned', 'loyalty_points_redeemed']; track key) {
+          @if (configuration.show(key)) {
+            <div><dt>{{ configuration.label(key) }}</dt>
+              <dd>{{ display(key === 'loyalty_points_earned' ? sale.invoice.loyalty_points_earned : sale.invoice.loyalty_points_redeemed, 'text') }}</dd>
+            </div>
+          }
+        }
+      </dl>
+    } @else { <p>{{ labels().salesWalkIn }}</p> }
+  </section>
+
+  <section class="panel admin-panel" aria-labelledby="sale-items">
+    <div class="admin-heading"><h2 id="sale-items">{{ labels().salesItems }}</h2></div>
+    <div class="table-region sales-scroll" tabindex="0" role="region" aria-labelledby="sale-items">
+      <table>
+        <thead><tr>
+          @for (key of itemKeys; track key) {
+            @if (configuration.show(key)) { <th scope="col" [class.sales-number]="numeric(key)">{{ configuration.label(key) }}</th> }
+          }
+        </tr></thead>
+        <tbody>
+          @for (item of sale.items; track item.id) {
+            <tr>
+              @for (key of itemKeys; track key) {
+                @if (configuration.show(key)) {
+                  <td [class.sales-number]="numeric(key)">
+                    @switch (key) {
+                      @case ('unit_of_measure') { {{ term(item[key]) }} }
+                      @case ('unit_selling_price') { {{ display(item[key], 'money') }} }
+                      @case ('unit_billing_price') { {{ display(item[key], 'money') }} }
+                      @case ('discount_amount') { {{ display(item[key], 'money') }} }
+                      @case ('tax_amount') { {{ display(item[key], 'money') }} }
+                      @case ('line_total') { {{ display(item[key], 'money') }} }
+                      @default { {{ display(item[key], 'text') }} }
+                    }
+                  </td>
+                }
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <h3>{{ labels().salesBilling }}</h3>
+    <dl class="sales-grid sales-summary">
+      @for (key of billingKeys; track key) {
+        @if (configuration.show(key)) {
+          <div><dt>{{ configuration.label(key) }}</dt><dd>{{ display(sale.invoice[key], key === 'item_count' ? 'text' : 'money') }}</dd></div>
+        }
+      }
+    </dl>
+  </section>
+}
+
+@if (notice()) { <p class="panel admin-panel sales-ok" role="status">{{ errorLabel(notice()) }}</p> }
+@if (pending() || postError() || formError()) {
+  <section class="panel admin-panel" [attr.aria-label]="labels().salesResolve">
+    @if (postError(); as error) { <superpos-administration-feedback [error]="error"/> }
+    @if (formError()) { <p class="feedback error" role="alert" id="sale-form-error">{{ errorLabel(formError()) }}</p> }
+    @if (posting()) {
+      <p role="status">{{ labels().working }}</p>
+    } @else if (pending()) {
+      <p>{{ labels().salesUncertain }}</p>
+      <button class="primary" type="button" (click)="submit()" [disabled]="posting()">
+        {{ labels().salesRetryPost }}
+      </button>
+    }
+  </section>
+}
+
+@if (detail(); as sale) {
+  <section class="panel admin-panel" aria-labelledby="sale-payments">
+    <div class="admin-heading">
+      <h2 id="sale-payments">{{ labels().salesPayments }}</h2>
+      @if (canCollect() && sale.invoice.workflow_sale_status === 'posted' && sale.invoice.collectible_amount !== '0.00') {
+        <button class="primary" type="button" [attr.aria-expanded]="paymentForm()" [disabled]="!!pending() || loading()"
+          (click)="paymentForm.set(!paymentForm())">{{ labels().salesAddPayment }}</button>
+      }
+    </div>
+    <dl class="sales-grid sales-summary">
+      @if (configuration.show('amount_paid')) {
+        <div><dt>{{ configuration.label('amount_paid') }}</dt><dd>{{ display(sale.invoice.amount_paid, 'money') }}</dd></div>
+      }
+      @if (configuration.show('outstanding_amount')) {
+        <div><dt>{{ configuration.label('outstanding_amount') }}</dt><dd>{{ display(sale.invoice.outstanding_amount, 'money') }}</dd></div>
+      }
+      @if (sale.invoice.pending_payment_amount !== '0.00') {
+        <div><dt>{{ labels().salesPendingPayment }}</dt><dd>{{ display(sale.invoice.pending_payment_amount, 'money') }}</dd></div>
+      }
+    </dl>
+    @if (!canCollect() && sale.invoice.collectible_amount !== '0.00') {
+      <p class="sales-hint">{{ labels().salesFieldsHidden }} <a routerLink="/settings/fields">{{ labels().fieldSettings }}</a></p>
+    }
+    @if (canCollect() && paymentForm() && !pending()) {
+      <form class="sales-entry sales-form" (submit)="$event.preventDefault(); collect(paymentAmount.value, paymentReference.value)">
+        <div class="sales-grid">
+          <label>{{ configuration.label('payment_method') }}
+            <select #method [value]="paymentMethod()" (change)="changePaymentMethod(method.value)">
+              @for (value of methods(); track value) { <option [value]="value">{{ term(value) }}</option> }
+            </select>
+          </label>
+          <label>{{ configuration.label('payment_amount') }}
+            <input #paymentAmount id="collect-amount" type="text" inputmode="decimal" maxlength="19" required
+              [attr.aria-invalid]="fieldInvalid('collect-amount')"
+              [attr.aria-describedby]="fieldInvalid('collect-amount') ? 'sale-form-error' : null">
+          </label>
+          @if (paymentMethod() !== 'cash') {
+            <label>{{ labels().salesPayState }}
+              <select #state [value]="paymentStatus()" (change)="changePaymentStatus(state.value)">
+                <option value="confirmed">{{ term('confirmed') }}</option>
+                <option value="pending">{{ term('pending') }}</option>
+              </select>
+            </label>
+          }
+          <label [hidden]="paymentMethod() === 'cash'">{{ configuration.label('payment_reference') }}
+            <input #paymentReference id="collect-reference" type="text" maxlength="120" [required]="paymentMethod() !== 'cash'"
+              [attr.aria-invalid]="fieldInvalid('collect-reference')"
+              [attr.aria-describedby]="fieldInvalid('collect-reference') ? 'sale-form-error sale-payment-evidence' : 'sale-payment-evidence'">
+          </label>
+        </div>
+        @if (paymentMethod() !== 'cash') { <p id="sale-payment-evidence" class="sales-hint">{{ labels().salesEvidence }}</p> }
+        <p class="sales-hint">{{ labels().salesPayAvailable }} <strong>{{ display(sale.invoice.collectible_amount, 'money') }}</strong></p>
+        <div class="actions sales-actions">
+          <button class="primary" type="submit" [disabled]="posting() || loading()">{{ labels().salesAddPayment }}</button>
+          <button class="secondary" type="button" (click)="paymentForm.set(false)">{{ labels().cancel }}</button>
+        </div>
+      </form>
+    }
+    @for (payment of sale.payments; track payment.id) {
+      <article class="sales-entry" [id]="'payment-' + payment.id">
+        <dl class="sales-grid sales-facts">
+          @for (key of paymentKeys; track key) {
+            @if (configuration.show(key)) {
+              <div><dt>{{ configuration.label(key) }}</dt><dd>
+                @switch (key) {
+                  @case ('payment_method') { {{ term(payment[key]) }} }
+                  @case ('payment_status') { {{ term(payment[key]) }} }
+                  @case ('payment_amount') { {{ display(payment[key], 'money') }} }
+                  @case ('payment_date_and_time') { {{ payment[key] ? preferences.formatTradeInstant(payment[key]) : '—' }} }
+                  @default { {{ display(payment[key], 'text') }} }
+                }
+              </dd></div>
+            }
+          }
+        </dl>
+        @if (payment.workflow_status === 'pending' && payment.payment_method && payment.payment_amount && payment.payment_reference) {
+          <div class="actions sales-actions">
+            <button class="secondary" type="button" (click)="resolveCollection(payment, 'confirmed')" [disabled]="!!pending() || loading()">{{ term('confirmed') }}</button>
+            <button class="secondary" type="button" (click)="resolveCollection(payment, 'failed')" [disabled]="!!pending() || loading()">{{ term('failed') }}</button>
+          </div>
+        }
+      </article>
+    } @empty { <p>{{ labels().salesNoPayments }}</p> }
+  </section>
+
+  <section class="panel admin-panel" aria-labelledby="sale-refunds">
+    <div class="admin-heading">
+      <h2 id="sale-refunds">{{ labels().salesRefunds }}</h2>
+      @if (canRefund() && sale.invoice.workflow_sale_status === 'posted' && refundablePayments().length && returnableItems().length) {
+        <button class="primary" type="button" [attr.aria-expanded]="refundForm()" [disabled]="!!pending() || loading()"
+          (click)="refundForm.set(!refundForm())">{{ labels().salesAddRefund }}</button>
+      }
+    </div>
+    <dl class="sales-grid sales-summary">
+      @if (configuration.show('total_refunded')) {
+        <div><dt>{{ configuration.label('total_refunded') }}</dt><dd>{{ display(sale.invoice.total_refunded, 'money') }}</dd></div>
+      }
+      @if (configuration.show('refund_amount') && sale.invoice.pending_refund_amount !== '0.00') {
+        <div><dt>{{ labels().salesPendingRefund }}</dt><dd>{{ display(sale.invoice.pending_refund_amount, 'money') }}</dd></div>
+      }
+      @if (configuration.show('refund_status')) {
+        <div><dt>{{ configuration.label('refund_status') }}</dt><dd>{{ term(sale.invoice.refund_status) }}</dd></div>
+      }
+    </dl>
+    @if (returnableItems().length && (!canRefund() || !externalRefunds() && !refundablePayments().length)) {
+      <p class="sales-hint">{{ labels().salesFieldsHidden }} <a routerLink="/settings/fields">{{ labels().fieldSettings }}</a></p>
+    }
+    @if (canRefund() && refundForm() && !pending()) {
+      <div class="sales-form">
+        @for (item of returnableItems(); track item.id) {
+          <fieldset class="sales-entry">
+            <legend>{{ itemName(item) }}</legend>
+            <p class="sales-hint">{{ labels().salesReturnable }} <strong>{{ item.returnable_quantity }} {{ term(item.unit_of_measure) }}</strong></p>
+            <p class="sales-hint">{{ labels().salesRefundable }} <strong>{{ display(item.refundable_amount, 'money') }}</strong>
+              · {{ labels().salesRefundableTax }} <strong>{{ display(item.refundable_tax, 'money') }}</strong></p>
+            <div class="sales-grid">
+              <label>{{ configuration.label('returned_quantity') }}
+                <input #returned [id]="'return-' + item.id" type="text" inputmode="decimal" maxlength="19" [value]="returnLine(item.id).quantity"
+                  [attr.aria-invalid]="fieldInvalid('return-' + item.id)"
+                  [attr.aria-describedby]="fieldInvalid('return-' + item.id) ? 'sale-form-error' : null"
+                  (input)="changeLine(item.id, {quantity: returned.value})">
+              </label>
+              @if (configuration.show('restocked_quantity')) {
+                <label>{{ configuration.label('restocked_quantity') }}
+                  <input #restock [id]="'restock-' + item.id" type="text" inputmode="decimal" maxlength="19" [value]="returnLine(item.id).restock"
+                    [attr.aria-invalid]="fieldInvalid('restock-' + item.id)"
+                    [attr.aria-describedby]="fieldInvalid('restock-' + item.id) ? 'sale-form-error' : null"
+                    (input)="changeLine(item.id, {restock: restock.value})">
+                </label>
+              }
+              <label>{{ labels().salesDisposition }}
+                <select #condition [value]="returnLine(item.id).disposition"
+                  (change)="changeLine(item.id, {disposition: condition.value === 'damaged' ? 'damaged' : 'held'})">
+                  <option value="held">{{ labels().held }}</option>
+                  <option value="damaged">{{ labels().damaged }}</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+        }
+        <label>{{ configuration.label('refund_reason') }}
+          <textarea #reasonInput id="refund-reason" maxlength="500" rows="2" [value]="reason()"
+            [attr.aria-invalid]="fieldInvalid('refund-reason')"
+            [attr.aria-describedby]="fieldInvalid('refund-reason') ? 'sale-form-error' : null"
+            (input)="changeReason(reasonInput.value)"></textarea>
+        </label>
+        <div class="actions sales-actions">
+          <button class="secondary" type="button" (click)="preview()" [disabled]="quoting() || loading()">
+            {{ quoting() ? labels().working : labels().salesReview }}
+          </button>
+          <button class="secondary" type="button" (click)="refundForm.set(false)">{{ labels().cancel }}</button>
+        </div>
+        @if (quote(); as proposed) {
+          <div class="sales-entry">
+            <h3>{{ labels().salesProposedCredit }} {{ display(proposed.refund_amount, 'money') }}</h3>
+            <p>{{ configuration.label('tax_amount') }} {{ display(proposed.refunded_tax_amount, 'money') }}</p>
+            <p>{{ configuration.label('refund_reason') }} <strong>{{ reason() }}</strong></p>
+            @for (line of proposed.lines; track line.sale_item_id) {
+              <p><strong>{{ sourceItem(line.sale_item_id) }}</strong> · {{ configuration.label('returned_quantity') }} {{ line.returned_quantity }}
+                @if (configuration.show('restocked_quantity')) { · {{ configuration.label('restocked_quantity') }} {{ line.restocked_quantity }} }
+                @if (line.returned_quantity !== line.restocked_quantity) { · {{ term(line.disposition) }} }
+                · {{ display(line.refunded_line_amount, 'money') }}</p>
+            }
+            <p>{{ labels().salesPhysicalWaiting }}</p>
+          </div>
+          @for (payment of refundablePayments(); track payment.id) {
+            <fieldset class="sales-entry">
+              <legend>{{ paymentName(payment) }}</legend>
+              <p>{{ labels().salesRefundable }} <strong>{{ display(payment.refundable_amount, 'money') }}</strong></p>
+              <div class="sales-grid">
+                <label>{{ configuration.label('refund_amount') }}
+                  <input #amount [id]="'fund-' + payment.id" type="text" inputmode="decimal" maxlength="19" [value]="tender(payment.id).amount"
+                    [attr.aria-invalid]="fieldInvalid('fund-' + payment.id)"
+                    [attr.aria-describedby]="fieldInvalid('fund-' + payment.id) ? 'sale-form-error' : null"
+                    (input)="changeTender(payment.id, {amount: amount.value})">
+                </label>
+                  @if (payment.requires_reference && tender(payment.id).amount) {
+                  <label>{{ configuration.label('refund_reference') }}
+                    <input #reference [id]="'fund-reference-' + payment.id" maxlength="120" [value]="tender(payment.id).reference"
+                      [attr.aria-invalid]="fieldInvalid('fund-reference-' + payment.id)"
+                      [attr.aria-describedby]="fieldInvalid('fund-reference-' + payment.id) ? 'sale-form-error' : null"
+                      (input)="changeTender(payment.id, {reference: reference.value})">
+                  </label>
+                  <label>{{ labels().salesRefundState }}
+                    <select #outcome [value]="tender(payment.id).status" (change)="changeTender(payment.id,
+                      {status: outcome.value === 'confirmed' ? 'confirmed' : 'pending'})">
+                      <option value="pending">{{ term('pending') }}</option>
+                      <option value="confirmed">{{ term('confirmed') }}</option>
+                    </select>
+                  </label>
+                  <p class="sales-hint">{{ labels().salesEvidence }}</p>
+                }
+              </div>
+            </fieldset>
+          }
+          <div class="actions sales-actions">
+            <button class="primary" type="button" (click)="confirmRefund()" [disabled]="posting() || loading()">{{ labels().salesConfirmCredit }}</button>
+          </div>
+        }
+      </div>
+    }
+    @for (refund of sale.refunds; track refund.id) {
+      <article class="sales-entry">
+        <dl class="sales-grid sales-facts">
+          @for (key of refundKeys; track key) {
+            @if (configuration.show(key)) {
+              <div><dt>{{ configuration.label(key) }}</dt><dd>
+                @switch (key) {
+                  @case ('refund_method') { {{ term(refund[key]) }} }
+                  @case ('refund_status') { {{ term(refund[key]) }} }
+                  @case ('refund_amount') { {{ display(refund[key], 'money') }} }
+                  @case ('refund_date_and_time') { {{ refund[key] ? preferences.formatTradeInstant(refund[key]) : '—' }} }
+                  @default { {{ display(refund[key], 'text') }} }
+                }
+              </dd></div>
+            }
+          }
+          <div><dt>{{ labels().salesRefundGroup }}</dt><dd><bdi>{{ refund.refund_group_id }}</bdi></dd></div>
+          <div><dt>{{ labels().salesOriginalPayment }}</dt><dd>
+            @if (paymentById(refund.payment_id); as payment) {
+              <a [href]="'#payment-' + payment.id">{{ paymentName(payment) }}</a>
+            } @else { <bdi>{{ refund.payment_id }}</bdi> }
+          </dd></div>
+        </dl>
+        <details>
+          <summary>{{ labels().salesCreditAllocation }}</summary>
+          @for (line of refund.allocations; track line.sale_item_id) {
+            <p class="sales-hint"><bdi>{{ sourceItem(line.sale_item_id) }}</bdi>
+              @if (line.returned_quantity && configuration.show('returned_quantity')) {
+                · {{ configuration.label('returned_quantity') }} {{ line.returned_quantity }}
+              }
+              @if (line.restocked_quantity && configuration.show('restocked_quantity')) {
+                · {{ configuration.label('restocked_quantity') }} {{ line.restocked_quantity }}
+              }
+              @if (configuration.show('refund_amount')) { · {{ display(line.refunded_line_amount, 'money') }} }
+              @if (configuration.show('tax_amount')) { · {{ configuration.label('tax_amount') }} {{ display(line.refunded_tax_amount, 'money') }} }
+            </p>
+          }
+        </details>
+        @if (refund.group_settled && refund.id === refund.refund_group_id && configuration.show('reference_number')) {
+          <div class="actions sales-actions">
+            <a class="secondary catalogue-link" routerLink="/inventory/movements"
+              [queryParams]="{ reference: refund.refund_group_id }">{{ labels().salesReturnMovements }}</a>
+          </div>
+        }
+        @if (!refund.group_settled && (refund.workflow_status !== 'failed' || refund.replaceable)) {
+          <p class="sales-hint">{{ labels().salesPhysicalWaiting }}</p>
+        }
+        @if (externalRefunds() && (refund.workflow_status === 'pending' || refund.replaceable) && !pending()) {
+          @if (settling() === refund.id) {
+            <form class="sales-form" (submit)="$event.preventDefault(); settle(refund, replacement.value)">
+              <div class="sales-grid">
+                <label [hidden]="!replacing()">{{ labels().salesNewReference }}
+                  <input #replacement [id]="'replacement-' + refund.id" maxlength="120" [required]="replacing()"
+                    [attr.aria-invalid]="fieldInvalid('replacement-' + refund.id)"
+                    [attr.aria-describedby]="fieldInvalid('replacement-' + refund.id) ? 'sale-form-error' : null">
+                </label>
+                <label>{{ labels().salesRefundState }}
+                  <select #settleStatus [value]="settlementOutcome()" (change)="settlementStatus(settleStatus.value)">
+                    @if (replacing()) { <option value="pending">{{ term('pending') }}</option> }
+                    <option value="confirmed">{{ term('confirmed') }}</option>
+                    @if (!replacing()) { <option value="failed">{{ term('failed') }}</option> }
+                  </select>
+                </label>
+              </div>
+              <div class="actions sales-actions">
+                <button class="primary" type="submit" [disabled]="posting() || loading()">{{ labels().salesResolve }}</button>
+                <button class="secondary" type="button" (click)="settling.set('')">{{ labels().cancel }}</button>
+              </div>
+            </form>
+          } @else {
+            <button class="secondary" type="button" (click)="editSettlement(refund, refund.replaceable)" [disabled]="loading()">
+              {{ refund.replaceable ? labels().salesReplace : labels().salesResolve }}
+            </button>
+          }
+        }
+      </article>
+    } @empty { <p>{{ labels().salesNoRefunds }}</p> }
+  </section>
+}

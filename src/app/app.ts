@@ -51,6 +51,8 @@ import { identityError, IdentityError, Session } from './session';
               [attr.aria-current]="pageTitle() === 'receiptHistory' ? 'page' : null">
               {{ labels().receiptHistory }}
             </a>
+            <a class="nav-key" routerLink="/sales" routerLinkActive="active"
+              [attr.aria-current]="pageTitle() === 'salesHistory' ? 'page' : null">{{ labels().salesHistory }}</a>
             <a class="nav-key" routerLink="/settings/fields" routerLinkActive="active" ariaCurrentWhenActive="page">
               {{ labels().fieldSettings }}
             </a>
@@ -130,6 +132,8 @@ export class App {
       if (path === '/inventory/movements') return 'stockMovements' as const;
       if (path === '/inventory/locations') return 'stockLocations' as const;
       if (path === '/inventory/receipts') return 'receiptHistory' as const;
+      if (path === '/sales') return 'salesHistory' as const;
+      if (path.startsWith('/sales/')) return 'saleDetail' as const;
       if (path.startsWith('/inventory/receipts/')) return 'stockReceipt' as const;
       if (path === '/inventory/receive' || path.startsWith('/inventory/receive/')) return 'receiveStock' as const;
       if (path === '/products/setup') return 'catalogueSetup' as const;
